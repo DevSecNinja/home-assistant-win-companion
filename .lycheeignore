@@ -1,0 +1,4 @@
+# Trademark registers block bots (403), though they load in a browser.
+^https://www\.trademarkelite\.com/
+# The brand guidelines site doesn't resolve yet; the branding research says so on purpose.
+^https://brands\.openhomefoundation\.io

@@ -49,7 +49,9 @@ public sealed partial class AppController
         // Fail before the browser sign-in, so a blocked session never leaves a newly
         // issued refresh token behind. Load can migrate legacy state and write it
         // back, so it runs under a short lease that a concurrent remove cannot race.
-        using (await _lifecycle.AcquireAsync(LifecycleIntent.Reconfigure, ct).ConfigureAwait(false))
+        // It waits for a rebuild in progress rather than cancelling it, because the
+        // browser sign-in may still fail and leave the old connection in place.
+        using (await _lifecycle.AcquireAsync(LifecycleIntent.Reconfigure, ct, preempt: false).ConfigureAwait(false))
             _settings.Load()?.RequireRegistrationCredentials();
 
         var tokens = await _login.SignInAsync(baseUrl, ct).ConfigureAwait(false);

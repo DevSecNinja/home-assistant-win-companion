@@ -118,8 +118,12 @@ public sealed class ConnectionLifecycle : IDisposable
     /// Takes the lifecycle for a user-initiated change, waiting for any transition
     /// already in progress and pre-empting it first.
     /// </summary>
+    /// <param name="preempt">
+    /// False for a brief check that must not cancel a rebuild in progress, since a
+    /// cancelled rebuild can leave the connection down.
+    /// </param>
     public async Task<LifecycleLease> AcquireAsync(
-        LifecycleIntent intent, CancellationToken ct = default)
+        LifecycleIntent intent, CancellationToken ct = default, bool preempt = true)
     {
         if (intent == LifecycleIntent.RouteSwitch)
         {
@@ -128,7 +132,7 @@ public sealed class ConnectionLifecycle : IDisposable
                 nameof(intent));
         }
 
-        Preempt();
+        if (preempt) Preempt();
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         return Grant(intent, ct);
     }

@@ -92,7 +92,9 @@ idle-threshold and window-title preference saves restore the previous value inst
 of crashing; the window-title error is shown beside its control in Sensors.
 Pre-window
 update preferences and hidden-start eligibility read only non-secret configuration;
-credential validation is deferred until the connection-error UI exists.
+credential validation is deferred until the connection-error UI exists. Sign-in
+checks the saved session before opening the browser, and revokes a newly issued
+refresh token if the check fails after OAuth.
 
 Windows API reference:
 [PasswordVault.Retrieve](https://learn.microsoft.com/uwp/api/windows.security.credentials.passwordvault.retrieve)

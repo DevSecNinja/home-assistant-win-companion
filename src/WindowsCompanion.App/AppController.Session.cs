@@ -39,14 +39,28 @@ public sealed partial class AppController
         baseUrl = ServerUrlNormalizer.Normalize(baseUrl);
         baseUrl = await ResolveBaseUrlAsync(baseUrl, ct).ConfigureAwait(false);
 
+        // Fail before the browser sign-in, so a blocked session never leaves a newly
+        // issued refresh token behind.
+        _settings.Load()?.RequireRegistrationCredentials();
+
         var tokens = await _login.SignInAsync(baseUrl, ct).ConfigureAwait(false);
         if (string.IsNullOrEmpty(tokens.RefreshToken))
             throw new InvalidOperationException("Home Assistant did not return a refresh token.");
 
         using var lease = await _lifecycle.AcquireAsync(LifecycleIntent.Start, ct).ConfigureAwait(false);
 
-        var config = _settings.Load() ?? new ServerConfig();
-        config.RequireRegistrationCredentials();
+        ServerConfig config;
+        try
+        {
+            config = _settings.Load() ?? new ServerConfig();
+            config.RequireRegistrationCredentials();
+        }
+        catch
+        {
+            await TryRevokeAsync(baseUrl, tokens.RefreshToken).ConfigureAwait(false);
+            throw;
+        }
+
         _secrets.Save(AppConstants.RefreshTokenKey, tokens.RefreshToken);
         config.BaseUrl = baseUrl;
         if (string.IsNullOrEmpty(config.DeviceId))
@@ -159,6 +173,19 @@ public sealed partial class AppController
         _config = null;
         _supervisor = null;
         StateChanged?.Invoke(ConnectionState.Disconnected);
+    }
+
+    private async Task TryRevokeAsync(string baseUrl, string refreshToken)
+    {
+        try
+        {
+            await new HaOAuthClient(_http, baseUrl).RevokeAsync(refreshToken, CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+        catch
+        {
+            // Best effort: the sign-in is already failing for the original reason.
+        }
     }
 
     /// <summary>Opens the connected Home Assistant instance in the default browser.</summary>

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using WindowsCompanion.Core.App;
 using WindowsCompanion.Core.Models;
 using WindowsCompanion.E2E.Tests.Fixtures;
 using WindowsCompanion.Testing;
@@ -8,6 +9,36 @@ namespace WindowsCompanion.E2E.Tests;
 [Collection(CompanionJourneyCollection.Name)]
 public sealed class ConnectionJourneyTests
 {
+    [Fact]
+    public async Task Sign_in_over_a_registration_without_credentials_is_blocked_before_oauth()
+    {
+        await CompanionJourneyFixture.RunAsync(
+            "connection-blocked",
+            "block sign-in before OAuth when registration credentials are missing",
+            async fixture =>
+            {
+                var config = new ServerConfig
+                {
+                    BaseUrl = fixture.Scenario.BaseUrl!.AbsoluteUri,
+                    DeviceId = $"e2e-device-{Guid.NewGuid():N}",
+                    RegistrationEstablished = true
+                };
+                config.SetSingleUrl(config.BaseUrl);
+                new SettingsStore(fixture.SettingsPath).Save(config);
+                var controller = fixture.CreateController();
+
+                var error = await Assert.ThrowsAsync<InvalidOperationException>(
+                    () => controller.SignInAsync(fixture.Scenario.BaseUrl!.AbsoluteUri));
+
+                Assert.Contains("Automatic device re-registration was blocked", error.Message);
+                Assert.Empty(fixture.UriLauncher.Launched);
+                Assert.Empty(fixture.Scenario.State.Registrations);
+                Assert.DoesNotContain(
+                    fixture.Scenario.Interactions.Snapshot(),
+                    item => item.Kind == FakeHaInteractionKind.Token);
+            });
+    }
+
     [Fact]
     public async Task Clean_profile_completes_oauth_registration_and_initial_sync()
     {

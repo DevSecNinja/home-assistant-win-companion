@@ -100,6 +100,13 @@ the previous refresh token is restored and the new one is revoked. The new token
 is kept only when the previous one cannot be put back, because it is then the
 only stored credential.
 
+When Home Assistant rejects the refresh token (AuthError) or only the refresh
+token is missing while the registration credentials are intact, the Connect panel
+shows an informational "Sign in again" notice with the saved URL prefilled. Signing
+in again keeps the existing webhook and only updates registration metadata, so the
+tracker is not re-attached. The credential-lost error explains that removing the
+saved server and signing in registers a new device and re-attaches its tracker.
+
 Windows API reference:
 [PasswordVault.Retrieve](https://learn.microsoft.com/uwp/api/windows.security.credentials.passwordvault.retrieve)
 documents that an absent match throws. No live Credential Locker or Home Assistant

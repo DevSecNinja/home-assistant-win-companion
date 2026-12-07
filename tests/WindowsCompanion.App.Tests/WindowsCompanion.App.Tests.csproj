@@ -53,6 +53,9 @@
       Include="..\..\src\WindowsCompanion.App\Services\TrayTooltipFormatter.cs"
       Link="AppBoundary\TrayTooltipFormatter.cs" />
     <Compile
+      Include="..\..\src\WindowsCompanion.App\Services\ConnectPanelPresentation.cs"
+      Link="AppBoundary\ConnectPanelPresentation.cs" />
+    <Compile
       Include="..\..\src\WindowsCompanion.App\Services\UpdateStatusPresentation.cs"
       Link="AppBoundary\UpdateStatusPresentation.cs" />
     <Compile

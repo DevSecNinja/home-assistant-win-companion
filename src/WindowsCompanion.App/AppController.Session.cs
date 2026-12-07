@@ -19,10 +19,17 @@ public sealed partial class AppController
     {
         using var lease = await _lifecycle.AcquireAsync(LifecycleIntent.Start, ct).ConfigureAwait(false);
 
+        _signInAgainUrl = null;
         var config = _settings.Load();
         if (config is null || !config.IsValid()) return false;
         config.RequireRegistrationCredentials();
-        if (string.IsNullOrEmpty(_secrets.Get(AppConstants.RefreshTokenKey))) return false;
+        if (string.IsNullOrEmpty(_secrets.Get(AppConstants.RefreshTokenKey)))
+        {
+            // Only the sign-in is missing; the registration is intact, so signing in
+            // again keeps the device rather than registering a new one.
+            if (config.Registered) _signInAgainUrl = config.BaseUrl;
+            return false;
+        }
 
         _config = config;
         // The supervisor captures the config instance, so a reload must discard it
@@ -70,6 +77,7 @@ public sealed partial class AppController
             _settings.Save(config);
             _config = config;
             _supervisor = null;
+            _signInAgainUrl = null;
         }
         catch
         {
@@ -213,6 +221,7 @@ public sealed partial class AppController
         _secrets.Delete(AppConstants.RefreshTokenKey);
         _settings.Delete();
         _config = null;
+        _signInAgainUrl = null;
         _supervisor = null;
         StateChanged?.Invoke(ConnectionState.Disconnected);
     }

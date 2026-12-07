@@ -114,8 +114,9 @@ public sealed class ServerConfig
             throw new InvalidOperationException(
                 "The saved Home Assistant registration credential is unavailable. "
                 + "Automatic device re-registration was blocked to preserve your person and tracker settings. "
-                + "Restore access to the saved Windows credentials before reconnecting, "
-                + "or remove the saved server and sign in again to register this PC as new.");
+                + "Restore access to the saved Windows credentials before reconnecting. "
+                + "Removing the saved server and signing in again registers this PC as a new device, "
+                + "which re-attaches its tracker to your person in Home Assistant.");
         }
     }
 

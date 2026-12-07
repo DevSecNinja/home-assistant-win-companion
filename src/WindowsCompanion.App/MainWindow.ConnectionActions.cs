@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using WindowsCompanion.Core.Models;
+using WindowsCompanion_App.Services;
 
 namespace WindowsCompanion_App;
 
@@ -232,7 +233,23 @@ public sealed partial class MainWindow
 
         SetSignInBusy(false);
         _connected = false;
+        ApplyConnectPresentation();
         await ShowServerRemovedAsync(homeAssistantUrl);
+    }
+
+    /// <summary>
+    /// Offers "Sign in again" with the saved server filled in when only the sign-in
+    /// is missing, so the user can see that the existing device will be kept.
+    /// </summary>
+    private void ApplyConnectPresentation()
+    {
+        var presentation = ConnectPanelPresentation.Create(
+            _controller.IsDemoMode ? null : _controller.SignInAgainUrl);
+        SignInButton.Content = presentation.SignInLabel;
+        ConnectNotice.Message = presentation.Notice ?? string.Empty;
+        ConnectNotice.IsOpen = presentation.Notice is not null;
+        if (presentation.PrefillUrl is not null && string.IsNullOrWhiteSpace(UrlBox.Text))
+            UrlBox.Text = presentation.PrefillUrl;
     }
 
     private async Task<bool> ConfirmRemoveServerAsync()

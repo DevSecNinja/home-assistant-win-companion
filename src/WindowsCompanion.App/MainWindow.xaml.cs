@@ -301,6 +301,7 @@ public sealed partial class MainWindow : Window, IMainWindowActivationTarget
         {
             ConnectError.Visibility = Visibility.Collapsed;
             _statusTimer.Stop();
+            ApplyConnectPresentation();
         }
 
         UpdateSensorPreviewRefreshState(refreshImmediately: false);

@@ -59,6 +59,7 @@ public sealed partial class AppController : IAsyncDisposable
     private readonly LastInstallResult? _lastInstallResult;
 
     private ServerConfig? _config;
+    private string? _signInAgainUrl;
     private ConnectionManager? _connection;
     private SensorCatalog? _catalog;
     private DemoSession? _demo;
@@ -141,6 +142,16 @@ public sealed partial class AppController : IAsyncDisposable
     /// The live server URL, or the saved one when no session could be resumed.
     /// </summary>
     public string? SavedServerUrl => BaseUrl ?? _nonSecretSettings.Load()?.BaseUrl;
+
+    /// <summary>
+    /// The saved server to sign in to again when Home Assistant needs a new sign-in
+    /// for a registration this PC still holds. Signing in there keeps the device, so
+    /// the UI can say so; null when a sign-in would register a new device.
+    /// </summary>
+    public string? SignInAgainUrl =>
+        State == ConnectionState.AuthError && _config?.Registered == true
+            ? _config.BaseUrl
+            : _signInAgainUrl;
 
     /// <summary>Which address is in use, and how routing is currently doing.</summary>
     public RouteStatus RouteState =>

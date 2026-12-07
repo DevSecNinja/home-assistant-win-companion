@@ -419,7 +419,7 @@ public class SessionStoreTests : IDisposable
     }
 
     [Fact]
-    public void A_failed_registration_marker_write_writes_no_credentials_and_can_be_retried()
+    public void A_failed_registration_marker_write_keeps_the_credential_and_can_be_retried()
     {
         var (store, secrets, _) = Create();
         Directory.CreateDirectory(_path);
@@ -429,7 +429,7 @@ public class SessionStoreTests : IDisposable
 
             Assert.ThrowsAny<SystemException>(() => store.Save(config));
             Assert.False(config.RegistrationEstablished);
-            Assert.Empty(secrets.Writes);
+            Assert.Equal("test-webhook", secrets.Values[SessionStore.WebhookIdKey]);
 
             Directory.Delete(_path);
             store.Save(config);
@@ -439,6 +439,28 @@ public class SessionStoreTests : IDisposable
         {
             if (Directory.Exists(_path)) Directory.Delete(_path);
         }
+    }
+
+    [Fact]
+    public void A_registration_whose_settings_cannot_be_written_is_reused_after_restart()
+    {
+        var (store, secrets, settings) = Create();
+        store.Save(new ServerConfig { BaseUrl = "https://ha.example/", DeviceId = "dev-1" });
+        var config = settings.Load()!;
+        config.WebhookId = "test-webhook";
+        File.SetAttributes(_path, FileAttributes.ReadOnly);
+        try
+        {
+            Assert.ThrowsAny<SystemException>(() => store.Save(config));
+        }
+        finally
+        {
+            File.SetAttributes(_path, FileAttributes.Normal);
+        }
+
+        var restarted = new SessionStore(new SettingsStore(_path), secrets).Load()!;
+        Assert.True(restarted.Registered);
+        Assert.Equal("test-webhook", restarted.WebhookId);
     }
 
     public void Dispose()

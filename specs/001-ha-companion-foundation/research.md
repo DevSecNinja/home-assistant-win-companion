@@ -79,7 +79,8 @@ so a failed credential write after a successful registration fails closed on the
 next start. The flag is written onto the previously saved settings (or onto the new
 session if none exist), so pending preference edits are committed only after the
 credential writes succeed; a failed flag write leaves the in-memory flag unset so a
-retry writes it first.
+retry writes it first. The credentials are still stored, best effort, when that flag
+write fails, so a restart reuses the registration instead of registering again.
 Earlier releases' instance device id or registered-sensor records also provide
 registration evidence. Missing credentials in these sessions block full
 registration and settings saves rather than silently relinking the tracker or

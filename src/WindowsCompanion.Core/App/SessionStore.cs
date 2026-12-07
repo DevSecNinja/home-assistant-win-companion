@@ -84,6 +84,20 @@ public sealed class SessionStore
             catch
             {
                 checkpoint.RegistrationEstablished = checkpointWasEstablished;
+
+                // Without the marker, the stored credential is the only proof of
+                // a registration that already succeeded; keep it so a restart
+                // reuses the device rather than registering it again.
+                try
+                {
+                    StoreOrDelete(WebhookIdKey, config.WebhookId);
+                    StoreOrDelete(CloudhookUrlKey, config.CloudhookUrl);
+                }
+                catch
+                {
+                    // Best effort: the settings failure is the error to report.
+                }
+
                 throw;
             }
 

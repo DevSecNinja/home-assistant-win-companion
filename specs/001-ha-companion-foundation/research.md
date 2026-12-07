@@ -95,7 +95,10 @@ Pre-window
 update preferences and hidden-start eligibility read only non-secret configuration;
 credential validation is deferred until the connection-error UI exists. Sign-in
 checks the saved session before opening the browser, and revokes a newly issued
-refresh token if the check fails after OAuth.
+refresh token if the check fails after OAuth. If the new session cannot be saved,
+the previous refresh token is restored and the new one is revoked. The new token
+is kept only when the previous one cannot be put back, because it is then the
+only stored credential.
 
 Windows API reference:
 [PasswordVault.Retrieve](https://learn.microsoft.com/uwp/api/windows.security.credentials.passwordvault.retrieve)

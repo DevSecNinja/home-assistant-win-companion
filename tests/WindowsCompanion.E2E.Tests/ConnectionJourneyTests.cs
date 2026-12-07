@@ -40,6 +40,27 @@ public sealed class ConnectionJourneyTests
     }
 
     [Fact]
+    public async Task Sign_in_that_cannot_persist_its_session_revokes_the_new_token()
+    {
+        await CompanionJourneyFixture.RunAsync(
+            "connection-unsaved",
+            "revoke the new refresh token when the session cannot be saved",
+            async fixture =>
+            {
+                // A directory at the settings path makes the settings write fail.
+                Directory.CreateDirectory(fixture.SettingsPath);
+                var controller = fixture.CreateController();
+
+                await Assert.ThrowsAnyAsync<Exception>(
+                    () => controller.SignInAsync(fixture.Scenario.BaseUrl!.AbsoluteUri));
+
+                Assert.Contains(fixture.Scenario.RefreshToken, fixture.Scenario.State.RevokedRefreshTokens.Keys);
+                Assert.Null(fixture.SecretStore.Get(WindowsCompanion_App.Services.AppConstants.RefreshTokenKey));
+                Assert.Empty(fixture.Scenario.State.Registrations);
+            });
+    }
+
+    [Fact]
     public async Task Clean_profile_completes_oauth_registration_and_initial_sync()
     {
         await CompanionJourneyFixture.RunAsync(

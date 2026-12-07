@@ -47,33 +47,61 @@ public sealed partial class AppController
         if (string.IsNullOrEmpty(tokens.RefreshToken))
             throw new InvalidOperationException("Home Assistant did not return a refresh token.");
 
-        using var lease = await _lifecycle.AcquireAsync(LifecycleIntent.Start, ct).ConfigureAwait(false);
-
-        ServerConfig config;
+        LifecycleLease? lease = null;
+        var tokenReplaced = false;
+        string? previousToken = null;
         try
         {
-            config = _settings.Load() ?? new ServerConfig();
+            lease = await _lifecycle.AcquireAsync(LifecycleIntent.Start, ct).ConfigureAwait(false);
+
+            var config = _settings.Load() ?? new ServerConfig();
             config.RequireRegistrationCredentials();
+
+            previousToken = _secrets.Get(AppConstants.RefreshTokenKey);
+            tokenReplaced = true;
+            _secrets.Save(AppConstants.RefreshTokenKey, tokens.RefreshToken);
+            config.BaseUrl = baseUrl;
+            if (string.IsNullOrEmpty(config.DeviceId))
+                config.DeviceId = Guid.NewGuid().ToString("N");
+            config.SetSingleUrl(baseUrl);
+
+            _settings.Save(config);
+            _config = config;
+            _supervisor = null;
         }
         catch
         {
-            await TryRevokeAsync(baseUrl, tokens.RefreshToken).ConfigureAwait(false);
+            lease?.Dispose();
+            // A new token that could not be persisted must not stay valid on the
+            // server. If the previous token cannot be put back, the new one is the
+            // only stored credential, so it is kept rather than revoked.
+            if (!tokenReplaced || TryRestoreRefreshToken(previousToken))
+                await TryRevokeAsync(baseUrl, tokens.RefreshToken).ConfigureAwait(false);
             throw;
         }
 
-        _secrets.Save(AppConstants.RefreshTokenKey, tokens.RefreshToken);
-        config.BaseUrl = baseUrl;
-        if (string.IsNullOrEmpty(config.DeviceId))
-            config.DeviceId = Guid.NewGuid().ToString("N");
-        config.SetSingleUrl(baseUrl);
+        using (lease)
+        {
+            await BuildAndStartAsync(lease.Token,
+                    seedAccessToken: tokens.AccessToken, seedExpiresIn: tokens.ExpiresIn)
+                .ConfigureAwait(false);
+        }
+    }
 
-        _settings.Save(config);
-        _config = config;
-        _supervisor = null;
-
-        await BuildAndStartAsync(lease.Token,
-                seedAccessToken: tokens.AccessToken, seedExpiresIn: tokens.ExpiresIn)
-            .ConfigureAwait(false);
+    private bool TryRestoreRefreshToken(string? previousToken)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(previousToken))
+                _secrets.Delete(AppConstants.RefreshTokenKey);
+            else
+                _secrets.Save(AppConstants.RefreshTokenKey, previousToken);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>

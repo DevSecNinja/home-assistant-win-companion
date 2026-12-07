@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.1](https://github.com/DevSecNinja/home-assistant-win-companion/compare/v0.12.0...v0.12.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** update dependency sharp to v0.35.5 [automerge] ([#273](https://github.com/DevSecNinja/home-assistant-win-companion/issues/273)) ([e6ab263](https://github.com/DevSecNinja/home-assistant-win-companion/commit/e6ab26392e663755488ee60e82a79661b8f4a3b0))
+* prevent avoidable mobile-app re-registration ([#341](https://github.com/DevSecNinja/home-assistant-win-companion/issues/341)) ([da2f8b7](https://github.com/DevSecNinja/home-assistant-win-companion/commit/da2f8b7e2a2940376cf9368d208e2ebb2b685b5c))
+
 ## [0.12.0](https://github.com/DevSecNinja/home-assistant-win-companion/compare/v0.11.2...v0.12.0) (2026-09-08)
 
 

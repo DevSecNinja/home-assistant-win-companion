@@ -13,11 +13,8 @@ concurrency:
 jobs:
   ui-smoke:
     name: Interactive UI smoke tests
-    runs-on:
-      - self-hosted
-      - windows
-      - x64
-      - interactive
+    # GitHub-hosted: no self-hosted interactive Windows runner exists (#342).
+    runs-on: windows-latest
     timeout-minutes: 20
     env:
       WINDOWS_COMPANION_UI_NOTIFICATIONS: "1"

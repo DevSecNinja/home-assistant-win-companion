@@ -152,15 +152,16 @@ public sealed partial class AppController
         RouteChanged?.Invoke();
     }
 
-    private static (string BaseUrl, bool Separate, string? Internal, string? External, ConnectionMode Mode,
-        TrustedNetworkSettings Trusted, bool Pending) Snapshot(ServerConfig config) =>
-        (config.BaseUrl, config.UseSeparateUrls, config.InternalUrl, config.ExternalUrl, config.ConnectionMode,
-            config.TrustedNetworks, config.RouteAssignmentPending);
+    private sealed record RouteSnapshot(
+        string BaseUrl, bool Separate, string? Internal, string? External, ConnectionMode Mode,
+        TrustedNetworkSettings Trusted, bool Pending, RouteKind? LastRoute, DateTimeOffset? LastRouteAt);
 
-    private static void Restore(
-        ServerConfig config,
-        (string BaseUrl, bool Separate, string? Internal, string? External, ConnectionMode Mode,
-            TrustedNetworkSettings Trusted, bool Pending) snapshot)
+    private static RouteSnapshot Snapshot(ServerConfig config) =>
+        new(config.BaseUrl, config.UseSeparateUrls, config.InternalUrl, config.ExternalUrl, config.ConnectionMode,
+            config.TrustedNetworks, config.RouteAssignmentPending,
+            config.LastSuccessfulRoute, config.LastSuccessfulRouteAt);
+
+    private static void Restore(ServerConfig config, RouteSnapshot snapshot)
     {
         config.BaseUrl = snapshot.BaseUrl;
         config.UseSeparateUrls = snapshot.Separate;
@@ -169,6 +170,8 @@ public sealed partial class AppController
         config.ConnectionMode = snapshot.Mode;
         config.TrustedNetworks = snapshot.Trusted;
         config.RouteAssignmentPending = snapshot.Pending;
+        config.LastSuccessfulRoute = snapshot.LastRoute;
+        config.LastSuccessfulRouteAt = snapshot.LastRouteAt;
     }
 
     private RouteSupervisor CreateSupervisor(ServerConfig config)

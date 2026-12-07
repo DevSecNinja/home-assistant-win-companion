@@ -163,7 +163,10 @@ appears with the title and message.
   Credential Locker access failures MUST surface as errors, not missing credentials.
   If a saved registration marker, instance device id, or registered sensors show
   that registration already succeeded, an unavailable webhook credential MUST block
-  automatic full registration and show a recovery error. A genuinely new session
+  automatic full registration and show a recovery error. That error state MUST offer
+  the confirmed remove-server action. Registration evidence MUST be saved before the
+  webhook credential is written. Failed preference saves MUST restore the previous
+  preference. A genuinely new session
   still registers normally. Legacy credential migrations MUST remain supported.
 
 ### Key Entities *(include if feature involves data)*

@@ -74,13 +74,19 @@ delete a working entry before adding its replacement. Only `ERROR_NOT_FOUND`
 other access failures propagate. Legacy-resource migration retains its existing
 best-effort, copy-before-remove behavior.
 
-A non-secret `RegistrationEstablished` flag is saved after credentials are stored.
+A non-secret `RegistrationEstablished` flag is saved before credentials are stored,
+so a failed credential write after a successful registration fails closed on the
+next start.
 Earlier releases' instance device id or registered-sensor records also provide
 registration evidence. Missing credentials in these sessions block full
 registration and settings saves rather than silently relinking the tracker or
 erasing credentials. This does not recover genuinely lost secrets or prevent an
 explicit remove-server followed by new registration from relinking a tracker.
-Startup errors are displayed using the existing connection-error UI. Pre-window
+Startup errors are displayed using the existing connection-error UI, which also
+offers the confirmed remove-server action when a saved session exists; removal
+revokes the refresh token using the saved non-secret URL. Failed update-mode and
+window-title preference saves restore the previous value instead of crashing.
+Pre-window
 update preferences and hidden-start eligibility read only non-secret configuration;
 credential validation is deferred until the connection-error UI exists.
 

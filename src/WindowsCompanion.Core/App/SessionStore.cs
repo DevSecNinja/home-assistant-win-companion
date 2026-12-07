@@ -68,9 +68,16 @@ public sealed class SessionStore
         ArgumentNullException.ThrowIfNull(config);
         config.RequireRegistrationCredentials();
 
+        // Record the registration before its credential, so a failed credential
+        // write leaves a session that fails closed instead of re-registering.
+        if (config.Registered && !config.RegistrationEstablished)
+        {
+            config.RegistrationEstablished = true;
+            _settings.Save(config);
+        }
+
         StoreOrDelete(WebhookIdKey, config.WebhookId);
         StoreOrDelete(CloudhookUrlKey, config.CloudhookUrl);
-        config.RegistrationEstablished |= config.Registered;
 
         // Ensure a migrated install stops carrying the plaintext values.
         config.LegacyWebhookId = null;

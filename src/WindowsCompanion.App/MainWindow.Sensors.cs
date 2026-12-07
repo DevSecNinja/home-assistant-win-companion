@@ -704,8 +704,23 @@ public sealed partial class MainWindow
             }
         }
 
+        var previous = catalog.Preferences.FrontmostAppMode;
         catalog.Preferences.FrontmostAppMode = selected;
-        _controller.SaveSensorPreferences();
+        try
+        {
+            _controller.SaveSensorPreferences();
+        }
+        catch (Exception ex)
+        {
+            // Keep the in-memory mode in step with what is saved, so a failed opt-in
+            // never starts sharing full window titles.
+            catalog.Preferences.FrontmostAppMode = previous;
+            _loadingSensorSettings = true;
+            modeBox.SelectedIndex = previous == FrontmostAppMode.FullWindowTitle ? 1 : 0;
+            _loadingSensorSettings = false;
+            ShowSettingsActionStatus("Could not save the window title preference: " + ex.Message, false);
+            return;
+        }
         await BuildSensorListAsync();
     }
 

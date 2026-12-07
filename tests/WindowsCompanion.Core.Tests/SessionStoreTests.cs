@@ -380,20 +380,22 @@ public class SessionStoreTests : IDisposable
     }
 
     [Fact]
-    public void A_failed_credential_write_does_not_persist_registration_success()
+    public void A_failed_credential_write_after_registration_fails_closed_on_restart()
     {
         var (store, secrets, _) = Create();
-        var config = new ServerConfig { BaseUrl = "https://ha.example/" };
+        var config = new ServerConfig { BaseUrl = "https://ha.example/", DeviceId = "dev-1" };
         store.Save(config);
-        var original = File.ReadAllText(_path);
         secrets.WriteFailure = new IOException("Test credential write failure.");
         config.WebhookId = "test-webhook";
 
         Assert.Throws<IOException>(() => store.Save(config));
-
-        Assert.False(config.RegistrationEstablished);
-        Assert.Equal(original, File.ReadAllText(_path));
         Assert.Empty(secrets.Values);
+
+        var restarted = Create().Store.Load()!;
+        Assert.False(restarted.Registered);
+        Assert.True(restarted.RegistrationEstablished);
+        var error = Assert.Throws<InvalidOperationException>(restarted.RequireRegistrationCredentials);
+        Assert.Contains("Automatic device re-registration was blocked", error.Message);
     }
 
     public void Dispose()

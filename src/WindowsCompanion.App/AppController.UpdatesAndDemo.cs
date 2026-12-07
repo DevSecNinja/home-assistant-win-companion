@@ -55,8 +55,16 @@ public sealed partial class AppController
 
         var previousMode = config.Updates.Mode;
         config.Updates.Mode = mode;
+        try
+        {
+            _settings.Save(config);
+        }
+        catch
+        {
+            config.Updates.Mode = previousMode;
+            throw;
+        }
         _config ??= config;
-        _settings.Save(config);
 
         if (mode == previousMode) return;
 

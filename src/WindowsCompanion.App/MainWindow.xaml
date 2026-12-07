@@ -179,6 +179,13 @@
                 Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                 TextWrapping="Wrap"
                 Visibility="Collapsed" />
+            <Button
+                x:Name="RemoveSavedServerButton"
+                AutomationProperties.AutomationId="Connect.RemoveSavedServer"
+                Content="Remove saved server"
+                Click="OnRemoveSavedServer"
+                Visibility="Collapsed"
+                HorizontalAlignment="Stretch" />
             <TextBlock
                 Text="No server yet? Try demo mode to browse every sensor and its current value on this PC. Nothing is sent to Home Assistant."
                 TextWrapping="Wrap"

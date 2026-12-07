@@ -137,17 +137,19 @@ public sealed partial class AppController
 
         await DisconnectCoreAsync().ConfigureAwait(false);
 
-        var refresh = _secrets.Get(AppConstants.RefreshTokenKey);
-        if (!string.IsNullOrEmpty(refresh) && _config is not null && _config.IsValid())
+        // A session that failed to resume has no live config, but its saved URL
+        // still identifies where the token must be revoked.
+        var config = _config ?? _nonSecretSettings.Load();
+        try
         {
-            try
-            {
-                await new HaOAuthClient(_http, _config.BaseUrl).RevokeAsync(refresh, ct).ConfigureAwait(false);
-            }
-            catch
-            {
-                // Best-effort revoke; still clear local state below.
-            }
+            var refresh = _secrets.Get(AppConstants.RefreshTokenKey);
+            if (!string.IsNullOrEmpty(refresh) && config is not null && config.IsValid())
+                await new HaOAuthClient(_http, config.BaseUrl).RevokeAsync(refresh, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Best-effort revoke, including an unreadable credential store; the user
+            // asked to remove the server, so still clear local state below.
         }
 
         // Cleared last, and under the lease, so no route switch can write the

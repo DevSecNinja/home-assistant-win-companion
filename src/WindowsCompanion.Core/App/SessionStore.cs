@@ -66,6 +66,43 @@ public sealed class SessionStore
     public void Save(ServerConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
+        config.RequireRegistrationCredentials();
+
+        // Record the registration before its credential, so a failed credential
+        // write leaves a session that fails closed instead of re-registering. The
+        // marker goes onto the previously saved settings so that pending edits are
+        // not committed before the credential writes succeed.
+        if (config.Registered && !config.RegistrationEstablished)
+        {
+            var checkpoint = _settings.Load() ?? config;
+            var checkpointWasEstablished = checkpoint.RegistrationEstablished;
+            checkpoint.RegistrationEstablished = true;
+            try
+            {
+                _settings.Save(checkpoint);
+            }
+            catch
+            {
+                checkpoint.RegistrationEstablished = checkpointWasEstablished;
+
+                // Without the marker, the stored credential is the only proof of
+                // a registration that already succeeded; keep it so a restart
+                // reuses the device rather than registering it again.
+                try
+                {
+                    StoreOrDelete(WebhookIdKey, config.WebhookId);
+                    StoreOrDelete(CloudhookUrlKey, config.CloudhookUrl);
+                }
+                catch
+                {
+                    // Best effort: the settings failure is the error to report.
+                }
+
+                throw;
+            }
+
+            config.RegistrationEstablished = true;
+        }
 
         StoreOrDelete(WebhookIdKey, config.WebhookId);
         StoreOrDelete(CloudhookUrlKey, config.CloudhookUrl);
@@ -87,6 +124,11 @@ public sealed class SessionStore
 
     private void StoreOrDelete(string key, string? value)
     {
+        var stored = _secrets.Get(key);
+        if (string.Equals(stored, value, StringComparison.Ordinal)
+            || (string.IsNullOrEmpty(stored) && string.IsNullOrEmpty(value)))
+            return;
+
         if (string.IsNullOrEmpty(value)) _secrets.Delete(key);
         else _secrets.Save(key, value);
     }

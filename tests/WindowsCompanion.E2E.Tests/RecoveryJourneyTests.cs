@@ -44,6 +44,31 @@ public sealed class RecoveryJourneyTests
     }
 
     [Fact]
+    public async Task Missing_refresh_token_offers_sign_in_again_and_keeps_the_device()
+    {
+        await CompanionJourneyFixture.RunAsync(
+            "recovery-signin-again",
+            "sign in again without re-registering when only the refresh token is missing",
+            async fixture =>
+            {
+                await fixture.ResumePreauthorizedAsync();
+                await fixture.DisposeControllerAsync();
+                var registrations = fixture.Scenario.State.Registrations.Count;
+                fixture.SecretStore.Delete(WindowsCompanion_App.Services.AppConstants.RefreshTokenKey);
+                var controller = fixture.CreateController();
+
+                Assert.False(await controller.TryResumeAsync());
+                Assert.Equal(fixture.Scenario.BaseUrl!.AbsoluteUri, controller.SignInAgainUrl);
+
+                await controller.SignInAsync(controller.SignInAgainUrl!);
+                await fixture.WaitForReadyAsync();
+
+                Assert.Null(controller.SignInAgainUrl);
+                Assert.Equal(registrations, fixture.Scenario.State.Registrations.Count);
+            });
+    }
+
+    [Fact]
     public async Task Rejected_refresh_enters_auth_error_and_reconnect_recovers()
     {
         await CompanionJourneyFixture.RunAsync(
@@ -60,6 +85,7 @@ public sealed class RecoveryJourneyTests
                 await fixture.WaitForStateAsync(ConnectionState.AuthError);
 
                 Assert.Equal(ConnectionState.AuthError, controller.State);
+                Assert.Equal(fixture.Scenario.BaseUrl!.AbsoluteUri, controller.SignInAgainUrl);
                 var boundary = fixture.LastInteractionSequence;
                 fixture.Scenario.Faults.RejectRefreshToken = false;
 

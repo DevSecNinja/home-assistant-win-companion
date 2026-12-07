@@ -38,7 +38,7 @@ public sealed partial class AppController
     /// <summary>The persisted update-check/install preference for the signed-in
     /// account, or <see cref="UpdateMode.AutoInstall"/> for a new install.</summary>
     internal UpdateMode CurrentUpdateMode =>
-        (_config ?? _settings.Load())?.Updates.Mode ?? UpdateMode.AutoInstall;
+        (_config ?? _nonSecretSettings.Load())?.Updates.Mode ?? UpdateMode.AutoInstall;
 
     /// <summary>Persists a new update-check/install preference for the current
     /// account, if a session exists. Switching to <see cref="UpdateMode.AutoInstall"/>
@@ -55,8 +55,16 @@ public sealed partial class AppController
 
         var previousMode = config.Updates.Mode;
         config.Updates.Mode = mode;
+        try
+        {
+            _settings.Save(config);
+        }
+        catch
+        {
+            config.Updates.Mode = previousMode;
+            throw;
+        }
         _config ??= config;
-        _settings.Save(config);
 
         if (mode == previousMode) return;
 

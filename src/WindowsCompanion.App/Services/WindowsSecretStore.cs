@@ -31,8 +31,12 @@ public sealed class WindowsSecretStore : ISecretStore
 
     public void Save(string key, string value)
     {
-        Delete(key);
+        if (string.Equals(Get(key), value, StringComparison.Ordinal)) return;
+
+        // Add replaces the matching resource/key without first destroying the
+        // working credential if the write fails.
         _vault.Add(new PasswordCredential(_resource, key, value));
+        if (_migrateLegacy) Remove(LegacyResource, key);
     }
 
     public string? Get(string key)
@@ -96,17 +100,20 @@ public sealed class WindowsSecretStore : ISecretStore
 
     private string? Retrieve(string resource, string key)
     {
+        PasswordCredential credential;
         try
         {
-            var credential = _vault.Retrieve(resource, key);
-            credential.RetrievePassword();
-            return credential.Password;
+            credential = _vault.Retrieve(resource, key);
         }
-        catch
+        catch (Exception ex) when (ex.HResult == unchecked((int)0x80070490))
         {
-            // Not found or inaccessible.
+            // ERROR_NOT_FOUND is absence; other vault failures must not make an
+            // existing installation look unregistered.
             return null;
         }
+
+        credential.RetrievePassword();
+        return credential.Password;
     }
 
     private void Remove(string resource, string key)

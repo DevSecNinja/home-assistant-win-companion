@@ -35,6 +35,7 @@ public sealed partial class AppController : IAsyncDisposable
     private readonly IUpdateNotificationSink _updateNotifications;
     private readonly bool _enableStartupUpdates;
     private readonly SessionStore _settings;
+    private readonly SettingsStore _nonSecretSettings;
     private readonly ISystemStatusProvider _status;
     private readonly INotificationSink _notifications;
     private readonly IWinGetUpdateProvider _winGetUpdates;
@@ -58,6 +59,7 @@ public sealed partial class AppController : IAsyncDisposable
     private readonly LastInstallResult? _lastInstallResult;
 
     private ServerConfig? _config;
+    private string? _signInAgainUrl;
     private ConnectionManager? _connection;
     private SensorCatalog? _catalog;
     private DemoSession? _demo;
@@ -120,7 +122,8 @@ public sealed partial class AppController : IAsyncDisposable
         _updateInstaller.StateChanged += OnUpdateInstallStateChanged;
         _lastInstallResult = SilentUpdateInstaller.TakeLastInstallResult();
         _login = new OAuthLoginService(_http, _uriLauncher);
-        _settings = new SessionStore(dependencies.SettingsStore.Value, _secrets);
+        _nonSecretSettings = dependencies.SettingsStore.Value;
+        _settings = new SessionStore(_nonSecretSettings, _secrets);
         _lifecycle = new ConnectionLifecycle(_loggerFactory.CreateLogger<ConnectionLifecycle>());
         _probe = new HttpRouteProbe(
             _http,
@@ -134,6 +137,21 @@ public sealed partial class AppController : IAsyncDisposable
     public ConnectionState State => _connection?.State ?? ConnectionState.Disconnected;
 
     public string? BaseUrl => _supervisor?.ActiveUrl ?? _config?.BaseUrl;
+
+    /// <summary>
+    /// The live server URL, or the saved one when no session could be resumed.
+    /// </summary>
+    public string? SavedServerUrl => BaseUrl ?? _nonSecretSettings.Load()?.BaseUrl;
+
+    /// <summary>
+    /// The saved server to sign in to again when Home Assistant needs a new sign-in
+    /// for a registration this PC still holds. Signing in there keeps the device, so
+    /// the UI can say so; null when a sign-in would register a new device.
+    /// </summary>
+    public string? SignInAgainUrl =>
+        State == ConnectionState.AuthError && _config?.Registered == true
+            ? _config.BaseUrl
+            : _signInAgainUrl;
 
     /// <summary>Which address is in use, and how routing is currently doing.</summary>
     public RouteStatus RouteState =>
@@ -258,9 +276,10 @@ public sealed partial class AppController : IAsyncDisposable
     {
         get
         {
-            var cfg = _settings.Load();
-            return cfg is not null && cfg.IsValid()
-                   && !string.IsNullOrEmpty(_secrets.Get(AppConstants.RefreshTokenKey));
+            // This is a pre-window startup hint, not credential validation.
+            // TryResumeAsync must report vault errors after the UI exists.
+            var cfg = _nonSecretSettings.Load();
+            return cfg is not null && cfg.IsValid();
         }
     }
 

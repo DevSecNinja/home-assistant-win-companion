@@ -19,9 +19,17 @@ public sealed partial class AppController
     {
         using var lease = await _lifecycle.AcquireAsync(LifecycleIntent.Start, ct).ConfigureAwait(false);
 
+        _signInAgainUrl = null;
         var config = _settings.Load();
         if (config is null || !config.IsValid()) return false;
-        if (string.IsNullOrEmpty(_secrets.Get(AppConstants.RefreshTokenKey))) return false;
+        config.RequireRegistrationCredentials();
+        if (string.IsNullOrEmpty(_secrets.Get(AppConstants.RefreshTokenKey)))
+        {
+            // Only the sign-in is missing; the registration is intact, so signing in
+            // again keeps the device rather than registering a new one.
+            if (config.Registered) _signInAgainUrl = config.BaseUrl;
+            return false;
+        }
 
         _config = config;
         // The supervisor captures the config instance, so a reload must discard it
@@ -38,27 +46,86 @@ public sealed partial class AppController
         baseUrl = ServerUrlNormalizer.Normalize(baseUrl);
         baseUrl = await ResolveBaseUrlAsync(baseUrl, ct).ConfigureAwait(false);
 
+        // Fail before the browser sign-in, so a blocked session never leaves a newly
+        // issued refresh token behind. Load can migrate legacy state and write it
+        // back, so it runs under a short lease that a concurrent remove cannot race.
+        // It waits for a rebuild in progress rather than cancelling it, because the
+        // browser sign-in may still fail and leave the old connection in place.
+        using (await _lifecycle.AcquireAsync(LifecycleIntent.Reconfigure, ct, preempt: false).ConfigureAwait(false))
+            _settings.Load()?.RequireRegistrationCredentials();
+
         var tokens = await _login.SignInAsync(baseUrl, ct).ConfigureAwait(false);
         if (string.IsNullOrEmpty(tokens.RefreshToken))
             throw new InvalidOperationException("Home Assistant did not return a refresh token.");
 
-        using var lease = await _lifecycle.AcquireAsync(LifecycleIntent.Start, ct).ConfigureAwait(false);
+        LifecycleLease? lease = null;
+        var tokenReplaced = false;
+        string? previousToken = null;
+        try
+        {
+            lease = await _lifecycle.AcquireAsync(LifecycleIntent.Start, ct).ConfigureAwait(false);
 
-        _secrets.Save(AppConstants.RefreshTokenKey, tokens.RefreshToken);
+            var config = _settings.Load() ?? new ServerConfig();
+            config.RequireRegistrationCredentials();
 
-        var config = _settings.Load() ?? new ServerConfig();
-        config.BaseUrl = baseUrl;
-        if (string.IsNullOrEmpty(config.DeviceId))
-            config.DeviceId = Guid.NewGuid().ToString("N");
-        config.SetSingleUrl(baseUrl);
+            previousToken = _secrets.Get(AppConstants.RefreshTokenKey);
+            _secrets.Save(AppConstants.RefreshTokenKey, tokens.RefreshToken);
+            tokenReplaced = true;
+            config.BaseUrl = baseUrl;
+            if (string.IsNullOrEmpty(config.DeviceId))
+                config.DeviceId = Guid.NewGuid().ToString("N");
+            config.SetSingleUrl(baseUrl);
 
-        _settings.Save(config);
-        _config = config;
-        _supervisor = null;
+            _settings.Save(config);
+            _config = config;
+            _supervisor = null;
+            _signInAgainUrl = null;
+        }
+        catch
+        {
+            // A new token that could not be persisted must not stay valid on the
+            // server. If the previous token cannot be put back, the new one is the
+            // only stored credential, so it is kept rather than revoked. The lease
+            // is held until the vault is settled, so a queued remove or sign-in
+            // cannot be undone by this rollback.
+            var revoke = !tokenReplaced || TryRestoreRefreshToken(previousToken);
+            lease?.Dispose();
+            if (revoke)
+                await TryRevokeAsync(baseUrl, tokens.RefreshToken).ConfigureAwait(false);
+            throw;
+        }
 
-        await BuildAndStartAsync(lease.Token,
-                seedAccessToken: tokens.AccessToken, seedExpiresIn: tokens.ExpiresIn)
-            .ConfigureAwait(false);
+        using (lease)
+        {
+            await BuildAndStartAsync(lease.Token,
+                    seedAccessToken: tokens.AccessToken, seedExpiresIn: tokens.ExpiresIn)
+                .ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Puts the previous refresh token back and reports whether the vault is
+    /// confirmed to hold it again. Delete suppresses some vault errors, so the
+    /// result is read back rather than assumed.
+    /// </summary>
+    private bool TryRestoreRefreshToken(string? previousToken)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(previousToken))
+                _secrets.Delete(AppConstants.RefreshTokenKey);
+            else
+                _secrets.Save(AppConstants.RefreshTokenKey, previousToken);
+
+            var restored = _secrets.Get(AppConstants.RefreshTokenKey);
+            return string.IsNullOrEmpty(previousToken)
+                ? string.IsNullOrEmpty(restored)
+                : string.Equals(restored, previousToken, StringComparison.Ordinal);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     /// <summary>
@@ -136,17 +203,19 @@ public sealed partial class AppController
 
         await DisconnectCoreAsync().ConfigureAwait(false);
 
-        var refresh = _secrets.Get(AppConstants.RefreshTokenKey);
-        if (!string.IsNullOrEmpty(refresh) && _config is not null && _config.IsValid())
+        // A session that failed to resume has no live config, but its saved URL
+        // still identifies where the token must be revoked.
+        var config = _config ?? _nonSecretSettings.Load();
+        try
         {
-            try
-            {
-                await new HaOAuthClient(_http, _config.BaseUrl).RevokeAsync(refresh, ct).ConfigureAwait(false);
-            }
-            catch
-            {
-                // Best-effort revoke; still clear local state below.
-            }
+            var refresh = _secrets.Get(AppConstants.RefreshTokenKey);
+            if (!string.IsNullOrEmpty(refresh) && config is not null && config.IsValid())
+                await new HaOAuthClient(_http, config.BaseUrl).RevokeAsync(refresh, ct).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Best-effort revoke, including an unreadable credential store; the user
+            // asked to remove the server, so still clear local state below.
         }
 
         // Cleared last, and under the lease, so no route switch can write the
@@ -154,8 +223,22 @@ public sealed partial class AppController
         _secrets.Delete(AppConstants.RefreshTokenKey);
         _settings.Delete();
         _config = null;
+        _signInAgainUrl = null;
         _supervisor = null;
         StateChanged?.Invoke(ConnectionState.Disconnected);
+    }
+
+    private async Task TryRevokeAsync(string baseUrl, string refreshToken)
+    {
+        try
+        {
+            await new HaOAuthClient(_http, baseUrl).RevokeAsync(refreshToken, CancellationToken.None)
+                .ConfigureAwait(false);
+        }
+        catch
+        {
+            // Best effort: the sign-in is already failing for the original reason.
+        }
     }
 
     /// <summary>Opens the connected Home Assistant instance in the default browser.</summary>
@@ -191,6 +274,7 @@ public sealed partial class AppController
         }
 
         var config = _config ?? throw new InvalidOperationException("No configuration loaded.");
+        config.RequireRegistrationCredentials();
         var url = ActiveUrl(config);
 
         var client = CreateClient(config, url, out var tokenManager);

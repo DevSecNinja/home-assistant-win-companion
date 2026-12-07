@@ -644,7 +644,23 @@ public sealed partial class MainWindow
         var catalog = _controller.Catalog;
         if (catalog is null || double.IsNaN(args.NewValue)) return;
 
+        var previous = catalog.Preferences.IdleThresholdSeconds;
         catalog.Preferences.IdleThresholdSeconds = (int)Math.Max(1, args.NewValue) * 60;
+        try
+        {
+            _controller.SaveSensorPreferences();
+        }
+        catch (Exception ex)
+        {
+            // Roll back only an unsaved value, so memory and settings.json agree.
+            catalog.Preferences.IdleThresholdSeconds = previous;
+            _loadingSensorSettings = true;
+            sender.Value = Math.Max(1, previous / 60);
+            _loadingSensorSettings = false;
+            ShowSettingsActionStatus("Could not save the idle threshold: " + ex.Message, false);
+            return;
+        }
+
         try
         {
             await _controller.ApplySensorChangesAsync();
@@ -657,7 +673,7 @@ public sealed partial class MainWindow
         catch (Exception ex)
         {
             ShowSettingsActionStatus(
-                "Could not save or sync the idle threshold: " + ex.Message,
+                "Idle threshold saved, but could not sync it: " + ex.Message,
                 false);
         }
     }
@@ -704,8 +720,25 @@ public sealed partial class MainWindow
             }
         }
 
+        var previous = catalog.Preferences.FrontmostAppMode;
         catalog.Preferences.FrontmostAppMode = selected;
-        _controller.SaveSensorPreferences();
+        try
+        {
+            _controller.SaveSensorPreferences();
+        }
+        catch (Exception ex)
+        {
+            // Keep the in-memory mode in step with what is saved, so a failed opt-in
+            // never starts sharing full window titles.
+            catalog.Preferences.FrontmostAppMode = previous;
+            _loadingSensorSettings = true;
+            modeBox.SelectedIndex = previous == FrontmostAppMode.FullWindowTitle ? 1 : 0;
+            _loadingSensorSettings = false;
+            ShowSensorPreviewError(
+                FrontmostAppSensorSource.FrontmostAppId,
+                "Could not save the window title preference: " + ex.Message);
+            return;
+        }
         await BuildSensorListAsync();
     }
 

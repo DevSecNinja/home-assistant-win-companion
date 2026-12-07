@@ -113,6 +113,22 @@ public class ConnectionLifecycleTests
         await stop.WaitAsync(Timeout);
     }
 
+    [Fact]
+    public async Task A_non_preempting_action_waits_for_the_transition_in_progress()
+    {
+        using var lifecycle = new ConnectionLifecycle();
+        var running = await lifecycle.AcquireAsync(LifecycleIntent.Start);
+
+        var check = lifecycle.AcquireAsync(LifecycleIntent.Reconfigure, preempt: false);
+
+        Assert.False(running.Token.IsCancellationRequested);
+        Assert.False(check.IsCompleted);
+
+        running.Dispose();
+        using var lease = await check.WaitAsync(Timeout);
+        Assert.Equal(LifecycleIntent.Reconfigure, lifecycle.CurrentIntent);
+    }
+
     private static async Task AcquireStopAsync(ConnectionLifecycle lifecycle)
     {
         using var _ = await lifecycle.AcquireAsync(LifecycleIntent.Stop);

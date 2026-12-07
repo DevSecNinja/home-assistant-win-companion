@@ -165,8 +165,9 @@ appears with the title and message.
   that registration already succeeded, an unavailable webhook credential MUST block
   automatic full registration and show a recovery error. That error state MUST offer
   the confirmed remove-server action. Registration evidence MUST be saved before the
-  webhook credential is written. Failed preference saves MUST restore the previous
-  preference. A genuinely new session
+  webhook credential is written, using the previously saved preferences so pending
+  edits are not committed before credential writes succeed. Failed preference saves
+  MUST restore the previous preference. A genuinely new session
   still registers normally. Legacy credential migrations MUST remain supported.
 
 ### Key Entities *(include if feature involves data)*

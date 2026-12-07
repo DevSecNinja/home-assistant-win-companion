@@ -217,7 +217,7 @@ public sealed partial class MainWindow
     {
         if (!await ConfirmRemoveServerAsync()) return;
 
-        var homeAssistantUrl = _controller.BaseUrl;
+        var homeAssistantUrl = _controller.SavedServerUrl;
         SetSignInBusy(true);
         try
         {

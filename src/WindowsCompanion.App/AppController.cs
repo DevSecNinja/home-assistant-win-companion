@@ -137,6 +137,11 @@ public sealed partial class AppController : IAsyncDisposable
 
     public string? BaseUrl => _supervisor?.ActiveUrl ?? _config?.BaseUrl;
 
+    /// <summary>
+    /// The live server URL, or the saved one when no session could be resumed.
+    /// </summary>
+    public string? SavedServerUrl => BaseUrl ?? _nonSecretSettings.Load()?.BaseUrl;
+
     /// <summary>Which address is in use, and how routing is currently doing.</summary>
     public RouteStatus RouteState =>
         _config is null ? RouteStatus.Offline

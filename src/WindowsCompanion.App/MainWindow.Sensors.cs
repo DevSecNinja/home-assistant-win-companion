@@ -644,6 +644,7 @@ public sealed partial class MainWindow
         var catalog = _controller.Catalog;
         if (catalog is null || double.IsNaN(args.NewValue)) return;
 
+        var previous = catalog.Preferences.IdleThresholdSeconds;
         catalog.Preferences.IdleThresholdSeconds = (int)Math.Max(1, args.NewValue) * 60;
         try
         {
@@ -656,6 +657,10 @@ public sealed partial class MainWindow
         }
         catch (Exception ex)
         {
+            catalog.Preferences.IdleThresholdSeconds = previous;
+            _loadingSensorSettings = true;
+            sender.Value = Math.Max(1, previous / 60);
+            _loadingSensorSettings = false;
             ShowSettingsActionStatus(
                 "Could not save or sync the idle threshold: " + ex.Message,
                 false);
@@ -718,7 +723,9 @@ public sealed partial class MainWindow
             _loadingSensorSettings = true;
             modeBox.SelectedIndex = previous == FrontmostAppMode.FullWindowTitle ? 1 : 0;
             _loadingSensorSettings = false;
-            ShowSettingsActionStatus("Could not save the window title preference: " + ex.Message, false);
+            ShowSensorPreviewError(
+                FrontmostAppSensorSource.FrontmostAppId,
+                "Could not save the window title preference: " + ex.Message);
             return;
         }
         await BuildSensorListAsync();

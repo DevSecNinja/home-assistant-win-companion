@@ -398,6 +398,49 @@ public class SessionStoreTests : IDisposable
         Assert.Contains("Automatic device re-registration was blocked", error.Message);
     }
 
+    [Fact]
+    public void A_markerless_upgrade_checkpoint_does_not_commit_pending_edits_before_credentials()
+    {
+        var (store, secrets, settings) = Create();
+        settings.Save(new ServerConfig { BaseUrl = "https://ha.example/", DeviceId = "dev-1" });
+        secrets.Values[SessionStore.WebhookIdKey] = "test-webhook";
+        var config = settings.Load()!;
+        config.WebhookId = "test-webhook";
+        var savedThreshold = config.Sensors.IdleThresholdSeconds;
+        config.Sensors.IdleThresholdSeconds = savedThreshold + 60;
+        secrets.ReadFailure = new UnauthorizedAccessException("Test credential access failure.");
+
+        Assert.Throws<UnauthorizedAccessException>(() => store.Save(config));
+
+        var onDisk = settings.Load()!;
+        Assert.True(onDisk.RegistrationEstablished);
+        Assert.Equal(savedThreshold, onDisk.Sensors.IdleThresholdSeconds);
+        Assert.Equal("test-webhook", secrets.Values[SessionStore.WebhookIdKey]);
+    }
+
+    [Fact]
+    public void A_failed_registration_marker_write_writes_no_credentials_and_can_be_retried()
+    {
+        var (store, secrets, _) = Create();
+        Directory.CreateDirectory(_path);
+        try
+        {
+            var config = new ServerConfig { BaseUrl = "https://ha.example/", WebhookId = "test-webhook" };
+
+            Assert.ThrowsAny<SystemException>(() => store.Save(config));
+            Assert.False(config.RegistrationEstablished);
+            Assert.Empty(secrets.Writes);
+
+            Directory.Delete(_path);
+            store.Save(config);
+            Assert.True(store.Load()!.RegistrationEstablished);
+        }
+        finally
+        {
+            if (Directory.Exists(_path)) Directory.Delete(_path);
+        }
+    }
+
     public void Dispose()
     {
         if (File.Exists(_path)) File.Delete(_path);

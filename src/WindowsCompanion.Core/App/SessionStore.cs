@@ -69,11 +69,25 @@ public sealed class SessionStore
         config.RequireRegistrationCredentials();
 
         // Record the registration before its credential, so a failed credential
-        // write leaves a session that fails closed instead of re-registering.
+        // write leaves a session that fails closed instead of re-registering. The
+        // marker goes onto the previously saved settings so that pending edits are
+        // not committed before the credential writes succeed.
         if (config.Registered && !config.RegistrationEstablished)
         {
+            var checkpoint = _settings.Load() ?? config;
+            var checkpointWasEstablished = checkpoint.RegistrationEstablished;
+            checkpoint.RegistrationEstablished = true;
+            try
+            {
+                _settings.Save(checkpoint);
+            }
+            catch
+            {
+                checkpoint.RegistrationEstablished = checkpointWasEstablished;
+                throw;
+            }
+
             config.RegistrationEstablished = true;
-            _settings.Save(config);
         }
 
         StoreOrDelete(WebhookIdKey, config.WebhookId);

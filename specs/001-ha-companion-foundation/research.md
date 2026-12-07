@@ -76,7 +76,10 @@ best-effort, copy-before-remove behavior.
 
 A non-secret `RegistrationEstablished` flag is saved before credentials are stored,
 so a failed credential write after a successful registration fails closed on the
-next start.
+next start. The flag is written onto the previously saved settings (or onto the new
+session if none exist), so pending preference edits are committed only after the
+credential writes succeed; a failed flag write leaves the in-memory flag unset so a
+retry writes it first.
 Earlier releases' instance device id or registered-sensor records also provide
 registration evidence. Missing credentials in these sessions block full
 registration and settings saves rather than silently relinking the tracker or
@@ -84,8 +87,9 @@ erasing credentials. This does not recover genuinely lost secrets or prevent an
 explicit remove-server followed by new registration from relinking a tracker.
 Startup errors are displayed using the existing connection-error UI, which also
 offers the confirmed remove-server action when a saved session exists; removal
-revokes the refresh token using the saved non-secret URL. Failed update-mode and
-window-title preference saves restore the previous value instead of crashing.
+revokes the refresh token using the saved non-secret URL. Failed update-mode,
+idle-threshold and window-title preference saves restore the previous value instead
+of crashing; the window-title error is shown beside its control in Sensors.
 Pre-window
 update preferences and hidden-start eligibility read only non-secret configuration;
 credential validation is deferred until the connection-error UI exists.

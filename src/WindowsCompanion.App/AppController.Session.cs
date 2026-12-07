@@ -58,8 +58,8 @@ public sealed partial class AppController
             config.RequireRegistrationCredentials();
 
             previousToken = _secrets.Get(AppConstants.RefreshTokenKey);
-            tokenReplaced = true;
             _secrets.Save(AppConstants.RefreshTokenKey, tokens.RefreshToken);
+            tokenReplaced = true;
             config.BaseUrl = baseUrl;
             if (string.IsNullOrEmpty(config.DeviceId))
                 config.DeviceId = Guid.NewGuid().ToString("N");
@@ -71,11 +71,14 @@ public sealed partial class AppController
         }
         catch
         {
-            lease?.Dispose();
             // A new token that could not be persisted must not stay valid on the
             // server. If the previous token cannot be put back, the new one is the
-            // only stored credential, so it is kept rather than revoked.
-            if (!tokenReplaced || TryRestoreRefreshToken(previousToken))
+            // only stored credential, so it is kept rather than revoked. The lease
+            // is held until the vault is settled, so a queued remove or sign-in
+            // cannot be undone by this rollback.
+            var revoke = !tokenReplaced || TryRestoreRefreshToken(previousToken);
+            lease?.Dispose();
+            if (revoke)
                 await TryRevokeAsync(baseUrl, tokens.RefreshToken).ConfigureAwait(false);
             throw;
         }
@@ -88,6 +91,11 @@ public sealed partial class AppController
         }
     }
 
+    /// <summary>
+    /// Puts the previous refresh token back and reports whether the vault is
+    /// confirmed to hold it again. Delete suppresses some vault errors, so the
+    /// result is read back rather than assumed.
+    /// </summary>
     private bool TryRestoreRefreshToken(string? previousToken)
     {
         try
@@ -96,7 +104,11 @@ public sealed partial class AppController
                 _secrets.Delete(AppConstants.RefreshTokenKey);
             else
                 _secrets.Save(AppConstants.RefreshTokenKey, previousToken);
-            return true;
+
+            var restored = _secrets.Get(AppConstants.RefreshTokenKey);
+            return string.IsNullOrEmpty(previousToken)
+                ? string.IsNullOrEmpty(restored)
+                : string.Equals(restored, previousToken, StringComparison.Ordinal);
         }
         catch
         {

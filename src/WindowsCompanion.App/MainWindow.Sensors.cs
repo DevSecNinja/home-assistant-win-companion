@@ -648,6 +648,21 @@ public sealed partial class MainWindow
         catalog.Preferences.IdleThresholdSeconds = (int)Math.Max(1, args.NewValue) * 60;
         try
         {
+            _controller.SaveSensorPreferences();
+        }
+        catch (Exception ex)
+        {
+            // Roll back only an unsaved value, so memory and settings.json agree.
+            catalog.Preferences.IdleThresholdSeconds = previous;
+            _loadingSensorSettings = true;
+            sender.Value = Math.Max(1, previous / 60);
+            _loadingSensorSettings = false;
+            ShowSettingsActionStatus("Could not save the idle threshold: " + ex.Message, false);
+            return;
+        }
+
+        try
+        {
             await _controller.ApplySensorChangesAsync();
             ShowSettingsActionStatus(
                 _controller.IsDemoMode
@@ -657,12 +672,8 @@ public sealed partial class MainWindow
         }
         catch (Exception ex)
         {
-            catalog.Preferences.IdleThresholdSeconds = previous;
-            _loadingSensorSettings = true;
-            sender.Value = Math.Max(1, previous / 60);
-            _loadingSensorSettings = false;
             ShowSettingsActionStatus(
-                "Could not save or sync the idle threshold: " + ex.Message,
+                "Idle threshold saved, but could not sync it: " + ex.Message,
                 false);
         }
     }

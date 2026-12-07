@@ -67,7 +67,17 @@ public sealed partial class AppController
 
         var previous = Snapshot(config);
         RouteValidator.Apply(config, draft, report);
-        _settings.Save(config);
+        try
+        {
+            _settings.Save(config);
+        }
+        catch
+        {
+            // Nothing was switched yet; keep the in-memory settings matching disk.
+            Restore(config, previous);
+            throw;
+        }
+
         _supervisor = null;
         var activeUrl = config.UseSeparateUrls ? null : config.BaseUrl;
 

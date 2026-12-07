@@ -88,8 +88,9 @@ explicit remove-server followed by new registration from relinking a tracker.
 Startup errors are displayed using the existing connection-error UI, which also
 offers the confirmed remove-server action when a saved session exists; removal
 revokes the refresh token using the saved non-secret URL. Failed update-mode,
-idle-threshold and window-title preference saves restore the previous value instead
-of crashing; the window-title error is shown beside its control in Sensors.
+idle-threshold, window-title and connection-settings saves restore the previous
+value instead of crashing or leaving it active; the window-title error is shown
+beside its control in Sensors.
 Pre-window
 update preferences and hidden-start eligibility read only non-secret configuration;
 credential validation is deferred until the connection-error UI exists. Sign-in

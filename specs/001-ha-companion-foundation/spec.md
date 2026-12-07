@@ -159,6 +159,12 @@ appears with the title and message.
 - **FR-014**: The app MUST allow reporting and notifications to be paused without
   discarding credentials, and MUST provide a separate confirmed remove-server
   action that revokes the refresh token and removes stored credentials and config.
+- **FR-015**: Saving non-secret preferences MUST NOT rewrite unchanged credentials.
+  Credential Locker access failures MUST surface as errors, not missing credentials.
+  If a saved registration marker, instance device id, or registered sensors show
+  that registration already succeeded, an unavailable webhook credential MUST block
+  automatic full registration and show a recovery error. A genuinely new session
+  still registers normally. Legacy credential migrations MUST remain supported.
 
 ### Key Entities *(include if feature involves data)*
 

@@ -66,9 +66,11 @@ public sealed class SessionStore
     public void Save(ServerConfig config)
     {
         ArgumentNullException.ThrowIfNull(config);
+        config.RequireRegistrationCredentials();
 
         StoreOrDelete(WebhookIdKey, config.WebhookId);
         StoreOrDelete(CloudhookUrlKey, config.CloudhookUrl);
+        config.RegistrationEstablished |= config.Registered;
 
         // Ensure a migrated install stops carrying the plaintext values.
         config.LegacyWebhookId = null;
@@ -87,6 +89,11 @@ public sealed class SessionStore
 
     private void StoreOrDelete(string key, string? value)
     {
+        var stored = _secrets.Get(key);
+        if (string.Equals(stored, value, StringComparison.Ordinal)
+            || (string.IsNullOrEmpty(stored) && string.IsNullOrEmpty(value)))
+            return;
+
         if (string.IsNullOrEmpty(value)) _secrets.Delete(key);
         else _secrets.Save(key, value);
     }

@@ -35,6 +35,7 @@ public sealed partial class AppController : IAsyncDisposable
     private readonly IUpdateNotificationSink _updateNotifications;
     private readonly bool _enableStartupUpdates;
     private readonly SessionStore _settings;
+    private readonly SettingsStore _nonSecretSettings;
     private readonly ISystemStatusProvider _status;
     private readonly INotificationSink _notifications;
     private readonly IWinGetUpdateProvider _winGetUpdates;
@@ -120,7 +121,8 @@ public sealed partial class AppController : IAsyncDisposable
         _updateInstaller.StateChanged += OnUpdateInstallStateChanged;
         _lastInstallResult = SilentUpdateInstaller.TakeLastInstallResult();
         _login = new OAuthLoginService(_http, _uriLauncher);
-        _settings = new SessionStore(dependencies.SettingsStore.Value, _secrets);
+        _nonSecretSettings = dependencies.SettingsStore.Value;
+        _settings = new SessionStore(_nonSecretSettings, _secrets);
         _lifecycle = new ConnectionLifecycle(_loggerFactory.CreateLogger<ConnectionLifecycle>());
         _probe = new HttpRouteProbe(
             _http,
@@ -258,9 +260,10 @@ public sealed partial class AppController : IAsyncDisposable
     {
         get
         {
-            var cfg = _settings.Load();
-            return cfg is not null && cfg.IsValid()
-                   && !string.IsNullOrEmpty(_secrets.Get(AppConstants.RefreshTokenKey));
+            // This is a pre-window startup hint, not credential validation.
+            // TryResumeAsync must report vault errors after the UI exists.
+            var cfg = _nonSecretSettings.Load();
+            return cfg is not null && cfg.IsValid();
         }
     }
 

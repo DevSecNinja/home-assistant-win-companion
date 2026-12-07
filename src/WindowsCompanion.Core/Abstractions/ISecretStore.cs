@@ -7,6 +7,7 @@ namespace WindowsCompanion.Core.Abstractions;
 public interface ISecretStore
 {
     void Save(string key, string value);
+    /// <summary>Returns null only when absent; storage access failures must propagate.</summary>
     string? Get(string key);
     void Delete(string key);
 }

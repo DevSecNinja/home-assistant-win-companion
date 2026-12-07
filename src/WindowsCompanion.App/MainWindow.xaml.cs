@@ -159,9 +159,10 @@ public sealed partial class MainWindow : Window, IMainWindowActivationTarget
                 _statusTimer.Start();
             }
         }
-        catch
+        catch (Exception ex)
         {
             ShowPanel(false);
+            ShowConnectError(ex.Message);
             DemoModeButton.IsEnabled = true;
             if (_startHidden) ActivateMainWindow();
         }

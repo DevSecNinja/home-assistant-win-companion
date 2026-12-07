@@ -103,6 +103,21 @@ public sealed class ServerConfig
     [JsonIgnore]
     public bool Registered => !string.IsNullOrEmpty(WebhookId);
 
+    /// <summary>Non-secret evidence that registration succeeded, even if its credential is unavailable.</summary>
+    public bool RegistrationEstablished { get; set; }
+
+    public void RequireRegistrationCredentials()
+    {
+        if (!Registered && (RegistrationEstablished
+            || !string.IsNullOrEmpty(InstanceDeviceId) || RegisteredSensors.Count > 0))
+        {
+            throw new InvalidOperationException(
+                "The saved Home Assistant registration credential is unavailable. "
+                + "Automatic device re-registration was blocked to preserve your person and tracker settings. "
+                + "Restore access to the saved Windows credentials before reconnecting.");
+        }
+    }
+
     /// <summary>
     /// Reads the webhook id from installs that predate secret storage, so it can be
     /// migrated. Only ever populated by deserialization; cleared once migrated.

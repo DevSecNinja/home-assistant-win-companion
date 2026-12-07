@@ -54,6 +54,41 @@ stable `device_id` (GUID) and the returned `webhook_id`.
 (machine name), `manufacturer`, `model`, `os_name="Windows"`, `os_version`,
 `supports_encryption=false`.
 
+### Registration credential lifecycle hardening (2026-12-07)
+
+Full mobile-app registration can reattach the tracker to the registering user's
+person, even when the stable device id is reused. Updating existing registration
+metadata is not the same operation. This protocol behavior was established in the
+preceding investigation; the credential-loss trigger in the reported incident
+remains unproven.
+
+Code inspection identified two avoidable risks: every session save rewrote webhook
+credentials through a delete-before-add sequence, and all Credential Locker read
+exceptions were converted into absence. An interrupted/failed rewrite could lose
+the existing credential; an access error could make it appear lost. Neither risk
+is evidence that it occurred in this incident.
+
+Session saves now compare stored values before writing. Windows writes no longer
+delete a working entry before adding its replacement. Only `ERROR_NOT_FOUND`
+(`0x80070490`) from credential lookup is treated as absence; password retrieval and
+other access failures propagate. Legacy-resource migration retains its existing
+best-effort, copy-before-remove behavior.
+
+A non-secret `RegistrationEstablished` flag is saved after credentials are stored.
+Earlier releases' instance device id or registered-sensor records also provide
+registration evidence. Missing credentials in these sessions block full
+registration and settings saves rather than silently relinking the tracker or
+erasing credentials. This does not recover genuinely lost secrets or prevent an
+explicit remove-server followed by new registration from relinking a tracker.
+Startup errors are displayed using the existing connection-error UI. Pre-window
+update preferences and hidden-start eligibility read only non-secret configuration;
+credential validation is deferred until the connection-error UI exists.
+
+Windows API reference:
+[PasswordVault.Retrieve](https://learn.microsoft.com/uwp/api/windows.security.credentials.passwordvault.retrieve)
+documents that an absent match throws. No live Credential Locker or Home Assistant
+access is required by the focused Core regression tests.
+
 ## Decision: Sensors — webhook `register_sensor` / `update_sensor`
 
 **Rationale**: Documented. Register once per unique_id, then send periodic

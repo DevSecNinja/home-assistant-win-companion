@@ -21,6 +21,7 @@ public sealed partial class AppController
 
         var config = _settings.Load();
         if (config is null || !config.IsValid()) return false;
+        config.RequireRegistrationCredentials();
         if (string.IsNullOrEmpty(_secrets.Get(AppConstants.RefreshTokenKey))) return false;
 
         _config = config;
@@ -44,9 +45,9 @@ public sealed partial class AppController
 
         using var lease = await _lifecycle.AcquireAsync(LifecycleIntent.Start, ct).ConfigureAwait(false);
 
-        _secrets.Save(AppConstants.RefreshTokenKey, tokens.RefreshToken);
-
         var config = _settings.Load() ?? new ServerConfig();
+        config.RequireRegistrationCredentials();
+        _secrets.Save(AppConstants.RefreshTokenKey, tokens.RefreshToken);
         config.BaseUrl = baseUrl;
         if (string.IsNullOrEmpty(config.DeviceId))
             config.DeviceId = Guid.NewGuid().ToString("N");
@@ -191,6 +192,7 @@ public sealed partial class AppController
         }
 
         var config = _config ?? throw new InvalidOperationException("No configuration loaded.");
+        config.RequireRegistrationCredentials();
         var url = ActiveUrl(config);
 
         var client = CreateClient(config, url, out var tokenManager);

@@ -13,9 +13,28 @@ public class SessionStoreTests : IDisposable
     private sealed class FakeSecrets : ISecretStore
     {
         public readonly Dictionary<string, string> Values = new(StringComparer.Ordinal);
-        public void Save(string key, string value) => Values[key] = value;
-        public string? Get(string key) => Values.TryGetValue(key, out var v) ? v : null;
-        public void Delete(string key) => Values.Remove(key);
+        public readonly List<string> Writes = [];
+        public Exception? ReadFailure;
+        public Exception? WriteFailure;
+
+        public void Save(string key, string value)
+        {
+            if (WriteFailure is not null) throw WriteFailure;
+            Writes.Add(key);
+            Values[key] = value;
+        }
+
+        public string? Get(string key)
+        {
+            if (ReadFailure is not null) throw ReadFailure;
+            return Values.TryGetValue(key, out var v) ? v : null;
+        }
+
+        public void Delete(string key)
+        {
+            Writes.Add(key);
+            Values.Remove(key);
+        }
     }
 
     private (SessionStore Store, FakeSecrets Secrets, SettingsStore Settings) Create()
@@ -60,14 +79,17 @@ public class SessionStoreTests : IDisposable
         Assert.True(reloaded.Registered);
     }
 
-    [Fact]
-    public void Legacy_plaintext_webhook_id_is_migrated_and_erased()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Legacy_plaintext_webhook_id_is_migrated_and_erased(bool registrationEstablished)
     {
         // A settings.json written by a version that stored the webhook id in the clear.
-        File.WriteAllText(_path, """
+        File.WriteAllText(_path, $$"""
             {
               "BaseUrl": "https://ha.local:8123/",
               "DeviceId": "dev-1",
+              "RegistrationEstablished": {{(registrationEstablished ? "true" : "false")}},
               "WebhookId": "legacy-webhook",
               "CloudhookUrl": "https://hooks.nabu.casa/legacy-webhook",
               "RemoteUiUrl": null
@@ -82,6 +104,7 @@ public class SessionStoreTests : IDisposable
         Assert.NotNull(config);
         Assert.Equal("legacy-webhook", config!.WebhookId);
         Assert.True(config.Registered);
+        Assert.True(config.RegistrationEstablished);
 
         Assert.Equal("legacy-webhook", secrets.Values[SessionStore.WebhookIdKey]);
         Assert.Equal("https://hooks.nabu.casa/legacy-webhook", secrets.Values[SessionStore.CloudhookUrlKey]);
@@ -216,6 +239,161 @@ public class SessionStoreTests : IDisposable
         Assert.Equal(ConnectionMode.PreferInternal, reloaded.ConnectionMode);
         Assert.Equal("hass-dev-9", reloaded.InstanceDeviceId);
         Assert.Equal(["HomeNet"], reloaded.TrustedNetworks.Ssids);
+    }
+
+    [Fact]
+    public void Repeated_metadata_saves_do_not_rewrite_credentials()
+    {
+        var (store, secrets, _) = Create();
+        var config = new ServerConfig
+        {
+            BaseUrl = "https://ha.example/",
+            DeviceId = "dev-1",
+            WebhookId = "test-webhook",
+            CloudhookUrl = "https://hooks.example/test-webhook"
+        };
+        store.Save(config);
+        secrets.Writes.Clear();
+
+        for (var i = 0; i < 3; i++)
+        {
+            config = store.Load()!;
+            config.Sensors.IdleThresholdSeconds = 600 + i;
+            store.Save(config);
+        }
+
+        Assert.Empty(secrets.Writes);
+        Assert.Equal("test-webhook", secrets.Values[SessionStore.WebhookIdKey]);
+        Assert.Equal(602, store.Load()!.Sensors.IdleThresholdSeconds);
+    }
+
+    [Fact]
+    public void Changed_credentials_are_stored_and_removed_optional_credentials_are_deleted()
+    {
+        var (store, secrets, _) = Create();
+        var config = new ServerConfig
+        {
+            BaseUrl = "https://ha.example/",
+            WebhookId = "old-webhook",
+            CloudhookUrl = "https://hooks.example/old-webhook"
+        };
+        store.Save(config);
+        secrets.Writes.Clear();
+
+        config.WebhookId = "new-webhook";
+        config.CloudhookUrl = null;
+        store.Save(config);
+
+        Assert.Equal([SessionStore.WebhookIdKey, SessionStore.CloudhookUrlKey], secrets.Writes);
+        Assert.Equal("new-webhook", store.Load()!.WebhookId);
+        Assert.Null(store.Load()!.CloudhookUrl);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Credential_access_failures_propagate_without_mutating_saved_state(bool saving)
+    {
+        var (store, secrets, _) = Create();
+        var config = new ServerConfig { BaseUrl = "https://ha.example/", WebhookId = "test-webhook" };
+        store.Save(config);
+        var original = File.ReadAllText(_path);
+        secrets.Writes.Clear();
+        var failure = new UnauthorizedAccessException("Test credential access failure.");
+        secrets.ReadFailure = failure;
+        config.Sensors.IdleThresholdSeconds = 999;
+
+        var actual = Assert.Throws<UnauthorizedAccessException>(() =>
+        {
+            if (saving) store.Save(config);
+            else store.Load();
+        });
+
+        Assert.Same(failure, actual);
+        Assert.Equal(original, File.ReadAllText(_path));
+        Assert.Empty(secrets.Writes);
+        Assert.Equal("test-webhook", secrets.Values[SessionStore.WebhookIdKey]);
+    }
+
+    [Theory]
+    [InlineData("marker")]
+    [InlineData("instance")]
+    [InlineData("sensors")]
+    public void Missing_credentials_of_a_known_registration_block_re_registration_and_saves(string evidence)
+    {
+        var (store, secrets, settings) = Create();
+        var config = new ServerConfig { BaseUrl = "https://ha.example/", DeviceId = "dev-1" };
+        if (evidence == "marker") config.RegistrationEstablished = true;
+        if (evidence == "instance") config.InstanceDeviceId = "ha-device-1";
+        if (evidence == "sensors") config.RegisteredSensors["battery"] = new RegisteredSensor();
+        settings.Save(config);
+        secrets.Values[SessionStore.CloudhookUrlKey] = "https://hooks.example/test-webhook";
+        var original = File.ReadAllText(_path);
+
+        var loaded = store.Load()!;
+        var error = Assert.Throws<InvalidOperationException>(loaded.RequireRegistrationCredentials);
+        Assert.Contains("Automatic device re-registration was blocked", error.Message);
+        Assert.Throws<InvalidOperationException>(() => store.Save(loaded));
+
+        Assert.Equal(original, File.ReadAllText(_path));
+        Assert.Empty(secrets.Writes);
+        Assert.Equal("https://hooks.example/test-webhook", secrets.Values[SessionStore.CloudhookUrlKey]);
+    }
+
+    [Fact]
+    public void Successful_registration_persists_evidence_before_any_sensors_are_registered()
+    {
+        var (store, secrets, _) = Create();
+        store.Save(new ServerConfig { BaseUrl = "https://ha.example/", WebhookId = "test-webhook" });
+        secrets.Values.Clear();
+
+        var loaded = store.Load()!;
+
+        Assert.True(loaded.RegistrationEstablished);
+        Assert.Empty(loaded.RegisteredSensors);
+        Assert.Null(loaded.InstanceDeviceId);
+        Assert.Throws<InvalidOperationException>(loaded.RequireRegistrationCredentials);
+    }
+
+    [Fact]
+    public void A_new_session_can_register_and_an_existing_credential_can_resume()
+    {
+        var (store, _, _) = Create();
+        var config = new ServerConfig { BaseUrl = "https://ha.example/", DeviceId = "dev-1" };
+        store.Save(config);
+        var loaded = store.Load()!;
+        loaded.RequireRegistrationCredentials();
+        Assert.False(loaded.Registered);
+        Assert.False(loaded.RegistrationEstablished);
+
+        loaded.WebhookId = "test-webhook";
+        store.Save(loaded);
+        loaded = store.Load()!;
+        loaded.RequireRegistrationCredentials();
+        Assert.True(loaded.Registered);
+
+        store.Delete();
+        var fresh = new ServerConfig { BaseUrl = "https://ha.example/" };
+        store.Save(fresh);
+        store.Load()!.RequireRegistrationCredentials();
+        Assert.False(fresh.RegistrationEstablished);
+    }
+
+    [Fact]
+    public void A_failed_credential_write_does_not_persist_registration_success()
+    {
+        var (store, secrets, _) = Create();
+        var config = new ServerConfig { BaseUrl = "https://ha.example/" };
+        store.Save(config);
+        var original = File.ReadAllText(_path);
+        secrets.WriteFailure = new IOException("Test credential write failure.");
+        config.WebhookId = "test-webhook";
+
+        Assert.Throws<IOException>(() => store.Save(config));
+
+        Assert.False(config.RegistrationEstablished);
+        Assert.Equal(original, File.ReadAllText(_path));
+        Assert.Empty(secrets.Values);
     }
 
     public void Dispose()

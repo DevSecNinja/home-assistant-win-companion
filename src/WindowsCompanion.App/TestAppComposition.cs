@@ -52,6 +52,7 @@ internal static class TestAppComposition
                 [
                     new BatterySensorSource(status),
                     new LocationSensorSource(location, config.Sensors),
+                    new DisplaySensorSource(config.Sensors),
                     new TestLivePreviewSensorSource()
                 ],
             LifecycleJournalFactory = () => new FileLifecycleJournal(

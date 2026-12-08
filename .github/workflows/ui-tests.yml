@@ -17,7 +17,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 20
     env:
-      WINDOWS_COMPANION_UI_NOTIFICATIONS: "1"
+      # Hosted Windows Server images show no native toasts to UI Automation (#343 run 48072549726).
+      WINDOWS_COMPANION_UI_NOTIFICATIONS: "0"
       WINDOWS_COMPANION_UI_TRAY: "1"
     steps:
       - name: Checkout code

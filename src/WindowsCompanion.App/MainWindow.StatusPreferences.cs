@@ -189,7 +189,23 @@ public sealed partial class MainWindow
             2 => UpdateMode.Disabled,
             _ => UpdateMode.AutoInstall
         };
-        _controller.SetUpdateMode(mode);
+        try
+        {
+            _controller.SetUpdateMode(mode);
+        }
+        catch (Exception ex)
+        {
+            // The controller restored the saved mode; show it rather than the failed choice.
+            _loadingUpdateMode = true;
+            UpdateModeComboBox.SelectedIndex = _controller.CurrentUpdateMode switch
+            {
+                UpdateMode.NotifyOnly => 1,
+                UpdateMode.Disabled => 2,
+                _ => 0
+            };
+            _loadingUpdateMode = false;
+            ShowSettingsActionStatus("Could not save the update preference: " + ex.Message, false);
+        }
     }
 
     private void RefreshPreferencesSummary()

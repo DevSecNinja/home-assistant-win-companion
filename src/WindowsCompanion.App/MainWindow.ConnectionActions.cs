@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using WindowsCompanion.Core.Models;
+using WindowsCompanion_App.Services;
 
 namespace WindowsCompanion_App;
 
@@ -177,19 +178,7 @@ public sealed partial class MainWindow
 
     private async void OnRemoveServer(object sender, RoutedEventArgs e)
     {
-        var dialog = new ContentDialog
-        {
-            XamlRoot = Content.XamlRoot,
-            Title = "Remove server?",
-            Content = "This signs out of Home Assistant, revokes this PC's access token and "
-                      + "deletes the saved server. You will need to sign in again.",
-            PrimaryButtonText = "Remove",
-            CloseButtonText = "Cancel",
-            DefaultButton = ContentDialogButton.Close
-        };
-        PrepareDialog(dialog);
-
-        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+        if (!await ConfirmRemoveServerAsync()) return;
 
         var homeAssistantUrl = _controller.BaseUrl;
         _statusTimer.Stop();
@@ -217,6 +206,71 @@ public sealed partial class MainWindow
         DemoModeButton.IsEnabled = true;
         ShowView(View.Connect);
 
+        await ShowServerRemovedAsync(homeAssistantUrl);
+    }
+
+    /// <summary>
+    /// Offered on the Connect panel when a saved session cannot be resumed, such as
+    /// a registration whose credential is unavailable, so the user can explicitly
+    /// clear it and sign in again without reaching Preferences.
+    /// </summary>
+    private async void OnRemoveSavedServer(object sender, RoutedEventArgs e)
+    {
+        if (!await ConfirmRemoveServerAsync()) return;
+
+        var homeAssistantUrl = _controller.SavedServerUrl;
+        SetSignInBusy(true);
+        try
+        {
+            await _controller.RemoveServerAsync();
+        }
+        catch (Exception ex)
+        {
+            SetSignInBusy(false);
+            ShowConnectError("Could not remove the server: " + ex.Message);
+            return;
+        }
+
+        SetSignInBusy(false);
+        _connected = false;
+        ApplyConnectPresentation();
+        await ShowServerRemovedAsync(homeAssistantUrl);
+    }
+
+    /// <summary>
+    /// Offers "Sign in again" with the saved server filled in when only the sign-in
+    /// is missing, so the user can see that the existing device will be kept.
+    /// </summary>
+    private void ApplyConnectPresentation()
+    {
+        var presentation = ConnectPanelPresentation.Create(
+            _controller.IsDemoMode ? null : _controller.SignInAgainUrl);
+        SignInButton.Content = presentation.SignInLabel;
+        ConnectNotice.Message = presentation.Notice ?? string.Empty;
+        ConnectNotice.IsOpen = presentation.Notice is not null;
+        if (presentation.PrefillUrl is not null && string.IsNullOrWhiteSpace(UrlBox.Text))
+            UrlBox.Text = presentation.PrefillUrl;
+    }
+
+    private async Task<bool> ConfirmRemoveServerAsync()
+    {
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Content.XamlRoot,
+            Title = "Remove server?",
+            Content = "This signs out of Home Assistant, revokes this PC's access token and "
+                      + "deletes the saved server. You will need to sign in again.",
+            PrimaryButtonText = "Remove",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Close
+        };
+        PrepareDialog(dialog);
+
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    private async Task ShowServerRemovedAsync(string? homeAssistantUrl)
+    {
 #if DEBUG
         if (App.TestLaunchOptions is not null) return;
 #endif
@@ -298,12 +352,20 @@ public sealed partial class MainWindow
         // while the demo banner still promises nothing is sent.
         DemoModeButton.IsEnabled = !busy;
         SignInProgress.IsActive = busy;
-        if (busy) ConnectError.Visibility = Visibility.Collapsed;
+        if (busy)
+        {
+            ConnectError.Visibility = Visibility.Collapsed;
+            RemoveSavedServerButton.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void ShowConnectError(string message)
     {
         ConnectError.Text = message;
         ConnectError.Visibility = Visibility.Visible;
+        RemoveSavedServerButton.Visibility =
+            !_controller.IsDemoMode && _controller.HasSavedSession
+                ? Visibility.Visible
+                : Visibility.Collapsed;
     }
 }

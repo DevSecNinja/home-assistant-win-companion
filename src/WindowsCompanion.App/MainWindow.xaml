@@ -160,6 +160,12 @@
                 Text="Enter the HTTPS address you normally use to reach Home Assistant. You'll sign in through your browser — no tokens to copy."
                 TextWrapping="Wrap"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <InfoBar
+                x:Name="ConnectNotice"
+                AutomationProperties.AutomationId="Connect.Notice"
+                Severity="Informational"
+                IsClosable="False"
+                IsOpen="False" />
             <TextBox
                 x:Name="UrlBox"
                 AutomationProperties.AutomationId="Connect.Url"
@@ -179,6 +185,13 @@
                 Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                 TextWrapping="Wrap"
                 Visibility="Collapsed" />
+            <Button
+                x:Name="RemoveSavedServerButton"
+                AutomationProperties.AutomationId="Connect.RemoveSavedServer"
+                Content="Remove saved server"
+                Click="OnRemoveSavedServer"
+                Visibility="Collapsed"
+                HorizontalAlignment="Stretch" />
             <TextBlock
                 Text="No server yet? Try demo mode to browse every sensor and its current value on this PC. Nothing is sent to Home Assistant."
                 TextWrapping="Wrap"

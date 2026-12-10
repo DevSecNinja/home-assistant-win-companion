@@ -81,6 +81,14 @@ internal static class UiCapabilities
         return null;
     }
 
+    internal static string? SensorFilterQuarantineReason() =>
+        string.Equals(
+            Environment.GetEnvironmentVariable("WINDOWS_COMPANION_UI_SENSOR_FILTER"),
+            "0",
+            StringComparison.Ordinal)
+            ? "Sensor filter UI test quarantined: WINDOWS_COMPANION_UI_SENSOR_FILTER=0 is set (#347)."
+            : null;
+
     internal static bool IsWindowVisible(Window window) =>
         IsWindowVisible((nint)window.Properties.NativeWindowHandle.Value);
 
@@ -159,4 +167,9 @@ internal sealed class UiNotificationFactAttribute : FactAttribute
 internal sealed class UiTrayFactAttribute : FactAttribute
 {
     public UiTrayFactAttribute() => Skip = UiCapabilities.TrayUnsupportedReason();
+}
+
+internal sealed class UiSensorFilterFactAttribute : FactAttribute
+{
+    public UiSensorFilterFactAttribute() => Skip = UiCapabilities.SensorFilterQuarantineReason();
 }

@@ -6,7 +6,7 @@ namespace WindowsCompanion.UI.Tests;
 [Collection(UiTestCollection.Name)]
 public sealed class SensorFilterUiTests
 {
-    [UiFact]
+    [UiSensorFilterFact]
     public Task Filter_narrows_list_and_clear_restores_all() =>
         UiScenarioFixture.RunAsync(
             "ui-sensor-filter",

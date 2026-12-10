@@ -20,6 +20,8 @@ jobs:
       # Hosted Windows Server images show no native toasts to UI Automation (#343 run 48072549726).
       WINDOWS_COMPANION_UI_NOTIFICATIONS: "0"
       WINDOWS_COMPANION_UI_TRAY: "1"
+      # Sensor filter test times out at its MONITOR step on hosted runners (run 48158938510); quarantined until #347.
+      WINDOWS_COMPANION_UI_SENSOR_FILTER: "0"
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -16,7 +16,7 @@ concurrency:
 jobs:
   lint:
     # renovate: datasource=github-tags depName=DevSecNinja/.github
-    uses: DevSecNinja/.github/.github/workflows/lint.yml@24acc67adf1be33089e73b2fdbdb4be8c12d145b # v3.2.0
+    uses: DevSecNinja/.github/.github/workflows/lint.yml@be4ad185104ac024876f6a1db398786a5511d435 # v6.1.0
     permissions:
       contents: read
       security-events: write

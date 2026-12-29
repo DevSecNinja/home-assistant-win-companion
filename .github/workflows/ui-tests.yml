@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - test/ui-sensor-filter-347
 permissions:
   contents: read
 concurrency:

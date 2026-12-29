@@ -14,11 +14,15 @@ internal sealed class SensorsPage(Window window)
 
     internal void SetFilter(string text)
     {
-        var searchBox = AutomationWait.Element(
-            () => window.FindFirstDescendant(cf =>
-                cf.ByAutomationId("Sensors.SearchBox")),
-            "Sensors.SearchBox");
-        searchBox.AsTextBox().Text = text;
+        // The AutoSuggestBox exposes no Value pattern, so FlaUI's Text setter would type
+        // without clearing the previous term. Set the value on its inner edit instead.
+        AutomationWait.Element(SearchEdit, "Sensors.SearchBox edit")
+            .Patterns.Value.Pattern
+            .SetValue(text);
+        AutomationWait.Until(
+            () => string.Equals(FilterText(), text, StringComparison.Ordinal),
+            $"The sensor filter did not accept '{text}'.",
+            DescribeFilterState);
     }
 
     internal void ClearFilter() => SetFilter(string.Empty);
@@ -30,6 +34,14 @@ internal sealed class SensorsPage(Window window)
         return element is { IsOffscreen: false };
     }
 
+    /// <summary>
+    /// Whether the filter keeps the sensor's row, regardless of scroll position.
+    /// Collapsed rows are absent from the UI Automation tree.
+    /// </summary>
+    internal bool IsSensorListed(string sensorId) =>
+        window.FindFirstDescendant(cf =>
+            cf.ByAutomationId($"{TogglePrefix}{sensorId}")) is not null;
+
     internal bool IsSensorVisible(string sensorId)
     {
         var element = window.FindFirstDescendant(cf =>
@@ -40,7 +52,7 @@ internal sealed class SensorsPage(Window window)
     internal string DescribeFilterState()
     {
         var searchBox = window.FindFirstDescendant(cf => cf.ByAutomationId("Sensors.SearchBox"));
-        var edit = searchBox?.FindFirstDescendant(cf => cf.ByControlType(ControlType.Edit));
+        var edit = SearchEdit();
         var list = window.FindFirstDescendant(cf => cf.ByAutomationId("Sensors.List"));
         var sensors = list is null
             ? Array.Empty<string>()
@@ -62,6 +74,15 @@ internal sealed class SensorsPage(Window window)
     }
 
     private const string TogglePrefix = "Sensors.Toggle.";
+
+    private AutomationElement? SearchEdit() =>
+        window.FindFirstDescendant(cf => cf.ByAutomationId("Sensors.SearchBox"))
+            ?.FindFirstDescendant(cf => cf.ByControlType(ControlType.Edit));
+
+    private string? FilterText() =>
+        SearchEdit() is { } edit && edit.Patterns.Value.TryGetPattern(out var value)
+            ? value.Value.ValueOrDefault ?? string.Empty
+            : null;
 
     private static string Describe(AutomationElement? element)
     {

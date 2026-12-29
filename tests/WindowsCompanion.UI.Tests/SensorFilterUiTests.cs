@@ -6,7 +6,7 @@ namespace WindowsCompanion.UI.Tests;
 [Collection(UiTestCollection.Name)]
 public sealed class SensorFilterUiTests
 {
-    [UiSensorFilterFact]
+    [UiFact]
     public Task Filter_narrows_list_and_clear_restores_all() =>
         UiScenarioFixture.RunAsync(
             "ui-sensor-filter",
@@ -31,12 +31,14 @@ public sealed class SensorFilterUiTests
                 sensors.SetFilter("BATTERY");
                 AutomationWait.Until(
                     () => sensors.IsSensorVisible("battery_level"),
-                    "Battery sensor should remain visible with matching filter.");
+                    "Battery sensor should remain visible with matching filter.",
+                    sensors.DescribeFilterState);
 
                 sensors.SetFilter("MONITOR");
                 AutomationWait.Until(
                     () => sensors.IsSensorVisible("display_identity"),
-                    "Display Identity should match its monitor alias.");
+                    "Display Identity should match its monitor alias.",
+                    sensors.DescribeFilterState);
                 Assert.Equal("Display Identity enabled", sensors.SensorName("display_identity"));
 
                 sensors.SetFilter("display");

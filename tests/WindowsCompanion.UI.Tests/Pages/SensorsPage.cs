@@ -37,6 +37,43 @@ internal sealed class SensorsPage(Window window)
         return element is { IsOffscreen: false };
     }
 
+    internal string DescribeFilterState()
+    {
+        var searchBox = window.FindFirstDescendant(cf => cf.ByAutomationId("Sensors.SearchBox"));
+        var edit = searchBox?.FindFirstDescendant(cf => cf.ByControlType(ControlType.Edit));
+        var list = window.FindFirstDescendant(cf => cf.ByAutomationId("Sensors.List"));
+        var sensors = list is null
+            ? Array.Empty<string>()
+            : list.FindAllDescendants(cf => cf.ByControlType(ControlType.Button))
+                .Select(static element => element.Properties.AutomationId.ValueOrDefault ?? string.Empty)
+                .Where(static id => id.StartsWith(TogglePrefix, StringComparison.Ordinal))
+                .Select(id =>
+                {
+                    var sensorId = id[TogglePrefix.Length..];
+                    return IsSensorVisible(sensorId) ? sensorId : $"{sensorId} (offscreen)";
+                })
+                .ToArray();
+        return string.Join(
+            "; ",
+            $"search box: {Describe(searchBox)}",
+            $"inner edit: {Describe(edit)}",
+            $"empty state visible: {IsEmptyStateVisible()}",
+            $"listed sensors: [{string.Join(", ", sensors)}]");
+    }
+
+    private const string TogglePrefix = "Sensors.Toggle.";
+
+    private static string Describe(AutomationElement? element)
+    {
+        if (element is null) return "not found";
+        var patterns = string.Join(",", element.GetSupportedPatterns().Select(static pattern => pattern.Name));
+        var value = element.Patterns.Value.TryGetPattern(out var valuePattern)
+            ? $"'{valuePattern.Value.ValueOrDefault}'"
+            : "n/a";
+        return $"type={element.ControlType} patterns=[{patterns}] value={value} "
+               + $"focused={element.Properties.HasKeyboardFocus.ValueOrDefault}";
+    }
+
     internal string SensorName(string sensorId) => Toggle(sensorId).Name;
 
     internal bool IsEnabled(string sensorId)

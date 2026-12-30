@@ -9,7 +9,7 @@ the complete application requires Windows.
 - Windows 10 or 11.
 - .NET 10 SDK.
 - The Windows SDK matching the app target framework.
-- Windows App Runtime 2.3.
+- Windows App Runtime 2.7.2 or later.
 - Visual Studio 2022, Rider, or another editor that supports WinUI 3.
 
 ## Build and run

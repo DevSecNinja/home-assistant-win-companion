@@ -169,7 +169,8 @@ The status overview reports whether the companion is connected and sending senso
 updates on schedule. Use the app's log action to open the rolling local diagnostic
 log.
 
-If the app cannot start, first confirm that Windows App Runtime 2.3 is installed.
+If the app cannot start, first confirm that Windows App Runtime 2.7.2 or later is
+installed.
 Source builds and CI artifacts additionally require the .NET 10 Desktop Runtime.
 See the [installation requirements](installation.md#requirements).
 

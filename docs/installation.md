@@ -16,14 +16,16 @@ the Open Home Foundation, Nabu Casa, or the Home Assistant project.
 - Windows 10 build 19041 or later, or Windows 11.
 - x64 or ARM64 Windows. Download the artifact matching **Settings → System →
   About → System type**.
-- [Windows App Runtime 2.3](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads).
+- [Windows App Runtime 2.7.2 or later](https://learn.microsoft.com/windows/apps/windows-app-sdk/downloads).
 - A Home Assistant instance with the built-in `mobile_app` integration.
 
 Versioned Releases are self-contained and do not require a separate .NET install.
 Source builds and CI test artifacts require the .NET 10 Desktop Runtime.
 
-If Windows App Runtime is missing, the application exits during startup, commonly
-with `REGDB_E_CLASSNOTREG`.
+The app is built against Windows App SDK 2.7.2 and requires that runtime version or
+a later 2.x release; an older 2.x runtime is not enough. If Windows App Runtime is
+missing or too old, the application asks you to install it and exits during startup,
+commonly with `REGDB_E_CLASSNOTREG`.
 
 ## Release artifacts
 

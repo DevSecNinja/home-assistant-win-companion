@@ -165,7 +165,7 @@ jobs:
             artifacts\release\WindowsCompanion-${{ steps.version.outputs.version }}-win-arm64.spdx.json
             artifacts\release\WindowsCompanion-${{ steps.version.outputs.version }}-win-arm64.spdx.json.sha256
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
   publish:
     name: Attest and publish GitHub Release

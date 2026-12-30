@@ -31,7 +31,7 @@ public sealed class NotificationStateSensorSource : ISensorSource
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             NotificationStateId,
             "Notification State",
@@ -53,7 +53,7 @@ public sealed class NotificationStateSensorSource : ISensorSource
         var state = Query();
 
         return
-        [
+        (Sensor[])[
             new()
             {
                 UniqueId = NotificationStateId,

@@ -29,7 +29,7 @@ public sealed class FrontmostAppSensorSource : ISensorSource
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             FrontmostAppId,
             "Frontmost App",
@@ -51,7 +51,7 @@ public sealed class FrontmostAppSensorSource : ISensorSource
             ? current
             : Capture();
         return
-        [
+        (Sensor[])[
             new()
             {
                 UniqueId = FrontmostAppId,

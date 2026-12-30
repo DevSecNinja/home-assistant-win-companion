@@ -33,7 +33,7 @@ public sealed class WireGuardSensorSource : ISensorSource
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             StatusId,
             "WireGuard Status",
@@ -146,7 +146,7 @@ public sealed class WireGuardSensorSource : ISensorSource
     }
 
     private static IReadOnlyList<Sensor> Build(WireGuardStatus status) =>
-    [
+    (Sensor[])[
         new()
         {
             UniqueId = StatusId,

@@ -51,7 +51,7 @@ public sealed class CompositionContractTests
 
         Assert.Equal("display_identity", definition.UniqueId);
         Assert.Equal("Display Identity", definition.Name);
-        Assert.Equal(["Monitor", "Monitors"], definition.SearchAliases);
+        Assert.Equal((string[])["Monitor", "Monitors"], definition.SearchAliases);
         Assert.False(definition.EnabledByDefault);
     }
 

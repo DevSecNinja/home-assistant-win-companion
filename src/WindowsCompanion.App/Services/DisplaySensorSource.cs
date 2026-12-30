@@ -39,7 +39,7 @@ public sealed class DisplaySensorSource : ISensorSource
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             DisplayCountId,
             "Displays",
@@ -69,7 +69,7 @@ public sealed class DisplaySensorSource : ISensorSource
                            + "only while enabled. It does not use the internet.",
             AutomationIdea: "When a known display is attached, activate the matching workspace.")
         {
-            SearchAliases = ["Monitor", "Monitors"]
+            SearchAliases = (string[])["Monitor", "Monitors"]
         }
     ];
 

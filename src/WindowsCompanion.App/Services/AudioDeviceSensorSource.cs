@@ -24,7 +24,7 @@ public sealed class AudioDeviceSensorSource : ISensorSource, ICachedSensorSource
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             AudioOutputId,
             "Audio Output",

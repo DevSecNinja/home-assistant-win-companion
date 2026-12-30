@@ -41,7 +41,7 @@ public sealed class DiskUsageSensorSource : ISensorSource, IRefreshableSensorSou
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             UsageId,
             "Disk Usage",

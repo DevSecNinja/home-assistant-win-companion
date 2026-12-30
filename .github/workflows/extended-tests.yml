@@ -65,7 +65,7 @@ jobs:
           path: |
             TestResults\**
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
   ui-repeatability:
     name: UI repeatability
     runs-on:
@@ -102,4 +102,4 @@ jobs:
             TestResults\evidence\**
             TestResults\ui-evidence\**
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7

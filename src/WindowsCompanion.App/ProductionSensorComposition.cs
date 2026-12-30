@@ -16,7 +16,7 @@ internal static class ProductionSensorComposition
         ISystemStatusProvider status,
         IWinGetUpdateProvider winGet,
         ILocationProvider location) =>
-    [
+    (ISensorSource[])[
         new BatterySensorSource(status),
         new ActiveSensorSource(config.Sensors),
         new NetworkSensorSource(config.Sensors),

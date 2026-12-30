@@ -18,12 +18,12 @@ public sealed class WindowsWireGuardStatusProbeTests
     {
         var probe = new WindowsWireGuardStatusProbe(
             () =>
-            [
+            (WireGuardServiceInfo[])[
                 new("WireGuardManager", false),
                 new("WireGuardTunnel$Office", true)
             ],
             () =>
-            [
+            (WireGuardAdapterInfo[])[
                 new("office", "WireGuard Tunnel", true)
             ]);
 
@@ -34,8 +34,8 @@ public sealed class WindowsWireGuardStatusProbeTests
     public void Similar_but_non_official_adapter_is_not_matched()
     {
         var probe = new WindowsWireGuardStatusProbe(
-            () => [new("WireGuardTunnel$Office", true)],
-            () => [new("Office", "Acme WireGuard Tunnel", true)]);
+            () => (WireGuardServiceInfo[])[new("WireGuardTunnel$Office", true)],
+            () => (WireGuardAdapterInfo[])[new("Office", "Acme WireGuard Tunnel", true)]);
 
         Assert.Equal(WireGuardStatus.Disconnected, probe.Read());
     }
@@ -71,11 +71,11 @@ public sealed class WindowsWireGuardStatusProbeTests
             return resumeHandle switch
             {
                 0 => new(
-                    [new WireGuardServiceInfo("WireGuardManager", false)],
+                    (WireGuardServiceInfo[])[new("WireGuardManager", false)],
                     NextResumeHandle: 42,
                     HasMore: true),
                 42 => new(
-                    [new WireGuardServiceInfo("WireGuardTunnel$Office", true)],
+                    (WireGuardServiceInfo[])[new("WireGuardTunnel$Office", true)],
                     NextResumeHandle: 0,
                     HasMore: false),
                 _ => throw new InvalidOperationException("Unexpected resume handle.")
@@ -100,8 +100,8 @@ public sealed class WindowsWireGuardStatusProbeTests
     {
         const string privateName = "Private-Office";
         var probe = new WindowsWireGuardStatusProbe(
-            () => [new($"WireGuardTunnel${privateName}", true)],
-            () => [new(privateName, "WireGuard Tunnel", true)]);
+            () => (WireGuardServiceInfo[])[new($"WireGuardTunnel${privateName}", true)],
+            () => (WireGuardAdapterInfo[])[new(privateName, "WireGuard Tunnel", true)]);
 
         var status = probe.Read();
 

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using FlaUI.Core.AutomationElements;
 using FlaUI.Core;
@@ -143,20 +144,34 @@ internal static class UiCapabilities
     private static extern bool SetForegroundWindow(nint window);
 }
 
-internal sealed class UiFactAttribute : FactAttribute
+internal sealed class UiFactAttribute(
+    [CallerFilePath] string? sourceFilePath = null,
+    [CallerLineNumber] int sourceLineNumber = -1)
+    : FactAttribute(sourceFilePath, sourceLineNumber)
 {
 }
 
-internal sealed class UiTheoryAttribute : TheoryAttribute
+internal sealed class UiTheoryAttribute(
+    [CallerFilePath] string? sourceFilePath = null,
+    [CallerLineNumber] int sourceLineNumber = -1)
+    : TheoryAttribute(sourceFilePath, sourceLineNumber)
 {
 }
 
 internal sealed class UiNotificationFactAttribute : FactAttribute
 {
-    public UiNotificationFactAttribute() => Skip = UiCapabilities.NotificationUnsupportedReason();
+    public UiNotificationFactAttribute(
+        [CallerFilePath] string? sourceFilePath = null,
+        [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber) =>
+        Skip = UiCapabilities.NotificationUnsupportedReason();
 }
 
 internal sealed class UiTrayFactAttribute : FactAttribute
 {
-    public UiTrayFactAttribute() => Skip = UiCapabilities.TrayUnsupportedReason();
+    public UiTrayFactAttribute(
+        [CallerFilePath] string? sourceFilePath = null,
+        [CallerLineNumber] int sourceLineNumber = -1)
+        : base(sourceFilePath, sourceLineNumber) =>
+        Skip = UiCapabilities.TrayUnsupportedReason();
 }

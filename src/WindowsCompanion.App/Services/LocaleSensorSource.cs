@@ -41,7 +41,7 @@ public sealed class LocaleSensorSource : ISensorSource
     private bool _observing;
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             LocaleId,
             "Locale",

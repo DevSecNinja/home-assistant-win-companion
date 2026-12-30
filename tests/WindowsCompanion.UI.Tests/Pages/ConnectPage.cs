@@ -85,4 +85,19 @@ internal static class AutomationWait
             interval: Interval,
             throwOnTimeout: true,
             timeoutMessage: message);
+
+    internal static void Until(Func<bool> condition, string message, Func<string> describeState)
+    {
+        if (Retry.WhileFalse(condition, timeout: Timeout, interval: Interval).Result) return;
+        string state;
+        try
+        {
+            state = describeState();
+        }
+        catch (Exception exception)
+        {
+            state = $"state unavailable ({exception.GetType().Name})";
+        }
+        throw new TimeoutException($"{message} State: {state}");
+    }
 }

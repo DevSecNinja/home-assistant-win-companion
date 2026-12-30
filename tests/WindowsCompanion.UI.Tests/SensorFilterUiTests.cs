@@ -6,7 +6,7 @@ namespace WindowsCompanion.UI.Tests;
 [Collection(UiTestCollection.Name)]
 public sealed class SensorFilterUiTests
 {
-    [UiSensorFilterFact]
+    [UiFact]
     public Task Filter_narrows_list_and_clear_restores_all() =>
         UiScenarioFixture.RunAsync(
             "ui-sensor-filter",
@@ -27,36 +27,50 @@ public sealed class SensorFilterUiTests
                 // Battery sensor should be visible initially
                 Assert.True(sensors.IsSensorVisible("battery_level"));
 
-                // Filter with a term that matches battery (case-insensitive)
+                // Each step waits for a matching and a non-matching sensor, so it only
+                // passes once the filter has applied to the list.
                 sensors.SetFilter("BATTERY");
                 AutomationWait.Until(
-                    () => sensors.IsSensorVisible("battery_level"),
-                    "Battery sensor should remain visible with matching filter.");
+                    () => sensors.IsSensorListed("battery_level")
+                          && !sensors.IsSensorListed("display_identity"),
+                    "The battery filter should keep Battery Level and hide Display Identity.",
+                    sensors.DescribeFilterState);
 
                 sensors.SetFilter("MONITOR");
                 AutomationWait.Until(
-                    () => sensors.IsSensorVisible("display_identity"),
-                    "Display Identity should match its monitor alias.");
+                    () => sensors.IsSensorListed("display_identity")
+                          && !sensors.IsSensorListed("battery_level")
+                          && !sensors.IsSensorListed("displays_count"),
+                    "Display Identity should match its monitor alias.",
+                    sensors.DescribeFilterState);
                 Assert.Equal("Display Identity enabled", sensors.SensorName("display_identity"));
 
                 sensors.SetFilter("display");
                 AutomationWait.Until(
-                    () => sensors.IsSensorVisible("display_identity"),
-                    "Display Identity should match the canonical display term.");
+                    () => sensors.IsSensorListed("display_identity")
+                          && sensors.IsSensorListed("displays_count")
+                          && !sensors.IsSensorListed("battery_level"),
+                    "Display Identity should match the canonical display term.",
+                    sensors.DescribeFilterState);
 
                 // Filter with non-matching term shows empty state
                 sensors.SetFilter("zzz_no_match_zzz");
                 AutomationWait.Until(
-                    () => sensors.IsEmptyStateVisible(),
-                    "Empty state should be visible when no sensors match.");
-                Assert.False(sensors.IsSensorVisible("battery_level"));
+                    () => sensors.IsEmptyStateVisible()
+                          && !sensors.IsSensorListed("battery_level")
+                          && !sensors.IsSensorListed("display_identity"),
+                    "Empty state should be visible when no sensors match.",
+                    sensors.DescribeFilterState);
 
                 // Clear restores all
                 sensors.ClearFilter();
                 AutomationWait.Until(
-                    () => sensors.IsSensorVisible("battery_level"),
-                    "Battery sensor should reappear after clearing filter.");
-                Assert.False(sensors.IsEmptyStateVisible());
+                    () => !sensors.IsEmptyStateVisible()
+                          && sensors.IsSensorListed("battery_level")
+                          && sensors.IsSensorListed("display_identity")
+                          && sensors.IsSensorListed("displays_count"),
+                    "All sensors should reappear after clearing the filter.",
+                    sensors.DescribeFilterState);
 
                 sensors.Save();
             });

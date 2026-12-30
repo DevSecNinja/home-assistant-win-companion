@@ -25,7 +25,7 @@ public sealed class WireGuardSensorSourceTests
     {
         var probe = new FakeProbe(WireGuardStatus.Connected);
         var source = new WireGuardSensorSource(probe, new FakeWatcher());
-        var catalog = new SensorCatalog([source], new SensorPreferences());
+        var catalog = new SensorCatalog((ISensorSource[])[source], new SensorPreferences());
 
         var preview = await catalog.PreviewAsync();
 

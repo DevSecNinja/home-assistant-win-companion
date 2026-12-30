@@ -34,7 +34,7 @@ public sealed class CapabilityUsageSensorSource : ISensorSource
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             MicrophoneId,
             "Microphone In Use",

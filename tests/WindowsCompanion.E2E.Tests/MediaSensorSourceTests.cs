@@ -61,7 +61,7 @@ public sealed class MediaSensorSourceTests
             preferences,
             probe.CaptureAsync,
             TimeSpan.FromMilliseconds(10));
-        var catalog = new SensorCatalog([source], preferences);
+        var catalog = new SensorCatalog((ISensorSource[])[source], preferences);
         catalog.Start(() => { });
 
         try
@@ -125,7 +125,7 @@ public sealed class MediaSensorSourceTests
             MediaSnapshot.Empty,
             new MediaSnapshot("Fresh Track", "Fresh Artist", "Fresh Player", MediaPlaybackStatus.Playing));
         var source = new MediaSensorSource(preferences, probe.CaptureAsync, TimeSpan.FromMinutes(10));
-        var catalog = new SensorCatalog([source], preferences);
+        var catalog = new SensorCatalog((ISensorSource[])[source], preferences);
         catalog.Start(() => { });
 
         try
@@ -171,7 +171,7 @@ public sealed class MediaSensorSourceTests
         var preferences = new SensorPreferences();
         var probe = new GatedMediaProbe();
         var source = new MediaSensorSource(preferences, probe.CaptureAsync, TimeSpan.FromMinutes(10));
-        var catalog = new SensorCatalog([source], preferences);
+        var catalog = new SensorCatalog((ISensorSource[])[source], preferences);
         catalog.Start(() => { });
 
         try

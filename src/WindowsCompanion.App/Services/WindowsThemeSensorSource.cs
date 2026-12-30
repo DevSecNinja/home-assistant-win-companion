@@ -28,7 +28,7 @@ public sealed class WindowsThemeSensorSource : ISensorSource
     private bool _observing;
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             DarkModeId,
             "Dark Mode",
@@ -49,7 +49,7 @@ public sealed class WindowsThemeSensorSource : ISensorSource
         _state.Seed(state);
 
         return
-        [
+        (Sensor[])[
             new()
             {
                 UniqueId = DarkModeId,

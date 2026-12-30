@@ -46,7 +46,7 @@ public sealed class PendingRebootSensorSource : ISensorSource, IRefreshableSenso
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             PendingRebootId,
             "Pending Reboot",
@@ -99,7 +99,7 @@ public sealed class PendingRebootSensorSource : ISensorSource, IRefreshableSenso
         if (!enabled.Contains(PendingRebootId)) return [];
 
         return
-        [
+        (Sensor[])[
             new()
             {
                 UniqueId = PendingRebootId,

@@ -24,7 +24,7 @@ public sealed class WifiSensorSource : ISensorSource
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             SsidId,
             "Wi-Fi SSID",

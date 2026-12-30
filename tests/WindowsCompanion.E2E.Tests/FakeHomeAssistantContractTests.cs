@@ -59,7 +59,7 @@ public sealed class FakeHomeAssistantContractTests
             State = 42
         };
         await client.RegisterSensorAsync(registration.WebhookId, sensor);
-        await client.UpdateSensorsAsync(registration.WebhookId, [sensor]);
+        await client.UpdateSensorsAsync(registration.WebhookId, (Sensor[])[sensor]);
         var instance = await client.GetInstanceInfoAsync(registration.WebhookId);
 
         Assert.Equal(scenario.InstanceDeviceId, instance?.DeviceId);
@@ -105,7 +105,7 @@ public sealed class FakeHomeAssistantContractTests
         scenario.Faults.RejectSensorUniqueId = sensor.UniqueId;
 
         var exception = await Assert.ThrowsAsync<HomeAssistantRejectedException>(
-            () => client.UpdateSensorsAsync(registration.WebhookId, [sensor]));
+            () => client.UpdateSensorsAsync(registration.WebhookId, (Sensor[])[sensor]));
         Assert.False(exception.SensorsUnregistered);
         Assert.Contains(
             scenario.Interactions.Snapshot(),

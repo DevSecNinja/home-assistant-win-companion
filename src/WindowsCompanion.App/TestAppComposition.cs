@@ -49,7 +49,7 @@ internal static class TestAppComposition
             LoggerFactory = new(loggerFactory, ownsLoggerFactory),
             WebSocketFactory = static () => new ClientWebSocketAdapter(),
             SensorSourceFactory = (config, _, _) =>
-                [
+                (ISensorSource[])[
                     new BatterySensorSource(status),
                     new LocationSensorSource(location, config.Sensors),
                     new DisplaySensorSource(config.Sensors),
@@ -204,7 +204,7 @@ internal static class TestAppComposition
         private int _value;
 
         public IReadOnlyList<SensorDefinition> Definitions { get; } =
-            [new(Id, "Test Live Preview", "Changing UI-test value.", SensorPrivacy.Benign, true)];
+            (SensorDefinition[])[new(Id, "Test Live Preview", "Changing UI-test value.", SensorPrivacy.Benign, true)];
 
         public IReadOnlyList<Sensor> Read(IReadOnlySet<string> enabled, SensorReadContext context) =>
             Build(enabled);
@@ -228,7 +228,7 @@ internal static class TestAppComposition
 
         private IReadOnlyList<Sensor> Build(IReadOnlySet<string> enabled) =>
             enabled.Contains(Id)
-                ? [new Sensor { UniqueId = Id, Name = "Test Live Preview", State = _value }]
+                ? (Sensor[])[new Sensor { UniqueId = Id, Name = "Test Live Preview", State = _value }]
                 : [];
     }
 

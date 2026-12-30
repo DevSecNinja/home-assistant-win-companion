@@ -73,7 +73,7 @@ jobs:
           path: >-
             src\WindowsCompanion.App\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\**
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
       - name: Run core tests
         id: tests
         run: >-
@@ -114,7 +114,7 @@ jobs:
           path: >-
             src\WindowsCompanion.App\bin\ARM64\Release\net10.0-windows10.0.26100.0\win-arm64\**
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
       - name: Run App-boundary tests
         id: app-tests
         run: >-
@@ -149,4 +149,4 @@ jobs:
           path: |
             TestResults\**
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7

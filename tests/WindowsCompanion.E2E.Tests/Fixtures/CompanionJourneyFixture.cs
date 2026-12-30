@@ -227,7 +227,7 @@ internal sealed class CompanionJourneyFixture : IAsyncDisposable
             Network = new(Network),
             LoggerFactory = new(Evidence.LoggerFactory),
             WebSocketFactory = static () => new ClientWebSocketAdapter(),
-            SensorSourceFactory = (_, _, _) => [Sensors],
+            SensorSourceFactory = (_, _, _) => (ISensorSource[])[Sensors],
             LifecycleJournalFactory = static () => new MemoryLifecycleJournal(),
             LifecycleSignalSourceFactory = static () => new NoOpLifecycleSignalSource()
         };
@@ -523,7 +523,7 @@ internal sealed class CompanionJourneyFixture : IAsyncDisposable
         private Action? _onChanged;
 
         public IReadOnlyList<SensorDefinition> Definitions { get; } =
-        [
+        (SensorDefinition[])[
             new(
                 EnabledId,
                 "E2E enabled",

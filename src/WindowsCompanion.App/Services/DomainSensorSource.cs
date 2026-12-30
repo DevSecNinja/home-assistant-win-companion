@@ -33,7 +33,7 @@ public sealed class DomainSensorSource : ISensorSource
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             DomainId,
             "Domain",
@@ -59,7 +59,7 @@ public sealed class DomainSensorSource : ISensorSource
         };
 
         return
-        [
+        (Sensor[])[
             new()
             {
                 UniqueId = DomainId,
@@ -81,7 +81,7 @@ public sealed class DomainSensorSource : ISensorSource
         if (!Definitions.Any(_preferences.IsEnabled))
         {
             return ValueTask.FromResult<IReadOnlyList<Sensor>>(
-            [
+            (Sensor[])[
                 new() { UniqueId = DomainId, Name = "Domain", State = "Enable to read domain join status" }
             ]);
         }

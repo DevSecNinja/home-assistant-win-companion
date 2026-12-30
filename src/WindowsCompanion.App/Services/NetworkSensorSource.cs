@@ -48,7 +48,7 @@ public sealed class NetworkSensorSource : ISensorSource
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             ConnectionTypeId,
             "Connection Type",

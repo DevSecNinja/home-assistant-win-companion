@@ -52,7 +52,7 @@ public sealed class MediaSensorSource : ISensorSource, IRefreshableSensorSource,
     }
 
     public IReadOnlyList<SensorDefinition> Definitions { get; } =
-    [
+    (SensorDefinition[])[
         new(
             NowPlayingId,
             "Now Playing",

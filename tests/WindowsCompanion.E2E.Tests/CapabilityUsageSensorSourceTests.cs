@@ -61,7 +61,7 @@ public sealed class CapabilityUsageSensorSourceTests
             preferences,
             probe.Read,
             TimeSpan.FromMilliseconds(10));
-        var catalog = new SensorCatalog([source], preferences);
+        var catalog = new SensorCatalog((ISensorSource[])[source], preferences);
         catalog.Start(() => { });
 
         try

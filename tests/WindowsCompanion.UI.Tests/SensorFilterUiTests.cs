@@ -67,7 +67,8 @@ public sealed class SensorFilterUiTests
                 AutomationWait.Until(
                     () => !sensors.IsEmptyStateVisible()
                           && sensors.IsSensorListed("battery_level")
-                          && sensors.IsSensorListed("display_identity"),
+                          && sensors.IsSensorListed("display_identity")
+                          && sensors.IsSensorListed("displays_count"),
                     "All sensors should reappear after clearing the filter.",
                     sensors.DescribeFilterState);
 

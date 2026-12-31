@@ -7,7 +7,7 @@ Use Windows 10 or 11 with:
 
 - The .NET 10 SDK.
 - The Windows SDK required by the app target framework.
-- Windows App Runtime 2.3.
+- Windows App Runtime 2.7.2 or later.
 - Visual Studio 2022, Rider, or another editor capable of building WinUI 3.
 
 Build and launch through:

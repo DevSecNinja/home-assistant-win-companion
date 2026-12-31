@@ -57,7 +57,7 @@ Current downloads are unsigned and may trigger Microsoft Defender SmartScreen.
 Verify the checksum and build attestation as described in the installation guide.
 
 **Developers:** Full app development requires Windows, the .NET 10 SDK, Windows
-App Runtime 2.3, and the matching Windows SDK.
+App Runtime 2.7.2 or later, and the matching Windows SDK.
 
 ```powershell
 .\scripts\run.ps1

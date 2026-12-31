@@ -5,7 +5,7 @@ Assistant instance.
 
 ## Install and first launch
 
-- [ ] Install the required Windows App Runtime.
+- [ ] Install the required Windows App Runtime (2.7.2 or later).
 - [ ] Install the x64 or ARM64 release candidate without administrator elevation.
 - [ ] Confirm the Start Menu shortcut and Apps & Features entry use the
       `WindowsCompanion` product name.

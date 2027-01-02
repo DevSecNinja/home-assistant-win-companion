@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.2](https://github.com/DevSecNinja/home-assistant-win-companion/compare/v0.12.1...v0.12.2) (2027-01-02)
+
+
+### Bug Fixes
+
+* **deps:** update all non-major dependencies [automerge] ([#325](https://github.com/DevSecNinja/home-assistant-win-companion/issues/325)) ([a24e07e](https://github.com/DevSecNinja/home-assistant-win-companion/commit/a24e07ef4f994718a57ddad45400cf76419280f9))
+
 ## [0.12.1](https://github.com/DevSecNinja/home-assistant-win-companion/compare/v0.12.0...v0.12.1) (2026-12-07)
 
 
